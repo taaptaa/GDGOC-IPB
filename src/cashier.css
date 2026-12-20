@@ -8,3 +8,23 @@
 @media print{body:has(.receipt-dialog[open]) .app{display:none!important}.receipt-dialog[open]{visibility:visible!important}}
 .skip{top:10px;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;padding:0}.skip:focus-visible{top:10px;clip-path:none;width:auto;height:auto;padding:14px}.skip:focus:not(:focus-visible){top:10px}.mobile-cart-shortcut{display:none}
 @media(max-width:620px){.mobile-cart-shortcut{display:flex;position:fixed;z-index:4;bottom:90px;left:24px;right:24px;min-height:54px;border-radius:12px;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#19594f;color:#fff;box-shadow:0 8px 30px #1935273a;font-size:12px}.mobile-cart-shortcut>span{display:flex;align-items:center;gap:8px}.mobile-cart-shortcut strong{font-size:13px}.order-panel{scroll-margin-top:12px}}
+
+/* Keep the POS tactile and readable within the editorial palette. */
+.pos-tabs { background: #eadfce; border-color: rgba(27,24,20,.12); border-radius: 999px; }
+.pos-tabs button { border-radius: 999px; }
+.pos-tabs button.selected { background: #1b1814; color: #fff4e6; }
+.category-list button { background: #fff4e6; border-color: rgba(27,24,20,.16); color: #544d45; }
+.category-list button.selected { background: #1b1814; border-color: #1b1814; color: #fff4e6; }
+.menu-card, .recipe-card, .order-panel { background: #fff4e6; border-color: rgba(27,24,20,.12); box-shadow: none; }
+.menu-card { border-radius: 22px; }
+.menu-art { background: #e9c9a6; color: #68432b; }
+.menu-latte .menu-art, .menu-aren .menu-art, .menu-chocolate .menu-art,
+.menu-roti .menu-art, .menu-paket .menu-art { background: #e9c9a6; color: #68432b; }
+.menu-count { background: #1b1814; color: #fff4e6; }
+.menu-price > strong, .payment-total > strong, .grand-total,
+.analysis-cards h3 { font-family: Gloock, Georgia, serif; font-weight: 400; }
+.menu-price { border-color: rgba(27,24,20,.12); }
+.cashier-metrics { border-color: rgba(27,24,20,.12); }
+.cashier-metrics > span, .cashier-metrics strong { color: #1b1814; }
+.mobile-cart-shortcut { background: #1b1814; color: #fff4e6; box-shadow: 0 8px 30px #3b24142e; border-radius: 999px; }
+@media print { .receipt-paper, .receipt-paper * { font-family: Arial, sans-serif !important; } }
