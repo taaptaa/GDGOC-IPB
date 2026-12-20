@@ -11,3 +11,79 @@
 @media(max-width:800px){.middle-grid{grid-template-columns:1fr}.suggestion>span{flex-basis:auto}.sidebar .nav-item{font-size:10px}.date-line{font-size:10px}.revenue-number{font-size:29px}.section-head{align-items:flex-start}.section-head .segmented{max-width:100%}.page-heading p{font-size:13px}}
 @media(max-width:460px){.overview{grid-template-columns:1fr}.revenue-number{font-size:36px}.compact>div>span{font-size:12px}.compact small{font-size:12px}.suggestion>span{font-size:12px}.sidebar .nav-item{font-size:9px}.store-switch strong{max-width:120px}.segmented button{font-size:11px}.date-line{flex-wrap:wrap}.dialog-actions .button{white-space:normal}}
 .skip:focus:not(:focus-visible){top:-100px}.skip:focus-visible{top:10px}.nav-item>span{white-space:nowrap}.nav-item{gap:10px}.sidebar .nav-item{padding-inline:11px}.sidebar .nav-item b{flex-shrink:0}
+
+/* Warm surfaces and restrained motion for the operational workspace. */
+body {
+  background: radial-gradient(circle at 8% 0%, #f5e7d4 0, transparent 34%),
+    radial-gradient(circle at 90% 88%, #e7e9dc 0, transparent 38%), #faf8f5;
+}
+.workspace { background: rgba(250, 248, 245, .92); }
+.sidebar { background: rgba(243, 239, 231, .72); }
+.topbar {
+  position: sticky;
+  top: 12px;
+  z-index: 20;
+  background: rgba(255, 253, 249, .94);
+  border-color: rgba(153, 123, 87, .19);
+}
+.card { background: rgba(255, 255, 255, .9); border-color: #e8dfd3; }
+.sales-card, .campaign {
+  border: 1px solid transparent;
+  background: linear-gradient(#fffdfa, #fffdfa) padding-box,
+    linear-gradient(135deg, #d0ad84, #f4eee6 42%, #b9916d) border-box;
+}
+.marketing-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 230px;
+  border-radius: 26px;
+  border-color: #d66c36;
+  color: #fff;
+  background: radial-gradient(ellipse at 83% 12%, rgba(255, 231, 180, .65), transparent 34%),
+    linear-gradient(117deg, #9f391b 0%, #cf5a25 46%, #f08b42 100%);
+}
+.marketing-intro::before {
+  content: '';
+  position: absolute;
+  inset: -70% -20%;
+  z-index: -1;
+  pointer-events: none;
+  transform: rotate(-23deg);
+  background: linear-gradient(90deg, transparent 42%, rgba(255, 255, 255, .15) 50%, transparent 58%);
+}
+.marketing-intro h2, .marketing-intro p, .marketing-intro .ai-label,
+.marketing-intro > svg { color: #fff; }
+.marketing-intro p { max-width: 650px; }
+.marketing-intro .status.good { background: #fff3e5; color: #703514; }
+.revenue {
+  background: radial-gradient(circle at 0% 0%, #347a69, transparent 52%),
+    repeating-radial-gradient(ellipse at 120% 95%, transparent 0 22px,
+      rgba(255, 255, 255, .085) 23px 24px, transparent 25px 43px),
+    linear-gradient(135deg, #1e6255, #16483f);
+}
+.segmented { border-radius: 999px; background: #eee9e1; }
+.segmented button { border-radius: 999px; transition: background .2s ease, color .2s ease, box-shadow .2s ease; }
+.segmented button.selected { background: #a94720; color: #fff; box-shadow: 0 2px 8px #76381d2b; }
+.nav-item, .round-link, .campaign, .compact, .menu-card, .photo-card,
+.campaign img, .photo-card button svg, .button svg {
+  transition: transform .22s ease, background .22s ease, color .22s ease,
+    box-shadow .22s ease, border-color .22s ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .campaign:hover, .campaign:focus-within, .compact:hover, .compact:focus-within,
+  .menu-card:hover, .menu-card:focus-within, .photo-card:hover, .photo-card:focus-within {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(74, 49, 25, .12);
+  }
+  .campaign:hover img, .campaign:focus-within img { transform: scale(1.035); }
+  .compact:hover .round-link, .compact:focus-within .round-link {
+    color: #fff;
+    background: #272e2c;
+    border-radius: 10px;
+  }
+  .photo-card:hover button svg, .photo-card:focus-within button svg,
+  .campaign:hover .button svg, .campaign:focus-within .button svg { transform: translate(2px, -2px); }
+}
+@media (max-width: 900px) { .topbar { top: 0; border-radius: 0 0 16px 16px; } }
+@media (prefers-reduced-motion: reduce) { html:focus-within { scroll-behavior: auto; } }
