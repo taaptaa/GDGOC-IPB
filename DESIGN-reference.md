@@ -20,3 +20,9 @@ Laris adalah ruang kerja F&B untuk owner, kasir, manajer logistik, dan tim marke
 - Struk cetak menggunakan tipografi sederhana agar cocok untuk printer kasir.
 
 Referensi asli ditujukan untuk travel dan hospitality. Pola seperti hero layar penuh, marquee, dan grid editorial empat kolom tidak dipaksakan ke halaman kasir karena menghambat tugas operasional.
+
+## Interaksi dari referensi Nera
+
+Rekaman Nera memperlihatkan navigasi yang memberi tanda halaman aktif, hero oranye dengan cahaya lembut, dan respons hover yang singkat. Di Laris pola itu diterapkan pada halaman pemasaran, navigasi peran, tombol aksi, serta pilihan periode dan tab takaran bahan. Seluruh tombol memberi respons tekan yang halus; pilihan dua arah memakai indikator kapsul yang bergeser dan keadaan aktifnya diumumkan lewat `aria-pressed`.
+
+Animasi tidak mengubah data usaha. Dialog tetap dibuka oleh tindakan pengguna, sedangkan persetujuan pembelian dan kampanye tetap memerlukan klik akhir yang jelas. Gerak dihentikan ketika pengguna memilih reduced motion. Bola logo bank, maskot Nera, dan ilustrasi dompet tidak digunakan karena Laris tidak memiliki integrasi tersebut.

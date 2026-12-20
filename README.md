@@ -44,6 +44,8 @@ Top gainer/loser diurutkan berdasarkan selisih jumlah porsi, dengan persentase p
 ## Arah desain
 Mengadaptasi [arah desain Laris](DESIGN-reference.md): latar kertas hangat, kartu krem, tinta gelap, aksen terracotta, dan fotografi F&B. Font Gloock dan Figtree dibundel lokal dari Fontsource; foto disimpan di `public/images` sehingga tidak memerlukan koneksi ke layanan gambar saat aplikasi berjalan. Label navigasi eksplisit, dialog native dengan Escape dan fokus kembali, fokus keyboard terlihat, area sentuh besar, reduced motion, tabel bisa digulir di dalam panel, dan pilihan teks besar.
 
+Gerak tombol mengikuti referensi video Nera: respons saat ditekan, perpindahan indikator pada pilihan dua arah, panah yang bergeser ringan pada CTA, dan penanda navigasi aktif. Gerak tersebut hanya memberi umpan balik visual; transaksi dan persetujuan tetap mengikuti logika aplikasi yang sama.
+
 Figma: https://www.figma.com/design/DOGRZdT5Gqmb9NDnKutG2l/GDGOC-IPB?node-id=7-502
 Pembacaan ulang Figma ditolak oleh batas MCP Starter. Implementasi mengacu pada spesifikasi terlampir dan layar yang telah dibuat di percakapan, bukan ekspor pixel-perfect terbaru.
 

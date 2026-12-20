@@ -225,3 +225,134 @@ dialog { background: #fff4e6; color: #1b1814; border-color: var(--line); }
   .campaign:hover img, .campaign:focus-within img { transform: scale(1.03); }
 }
 @media (max-width: 900px) { .topbar { border-radius: 0 0 18px 18px; } }
+
+/* Nera-inspired interaction layer, tailored to the Laris product flows. */
+:root {
+  --nera-orange: #a4461f;
+  --nera-orange-hover: #8b3818;
+  --nera-orange-light: #f48c3a;
+  --nera-cream: #faf8f5;
+  --ease-silky: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.18, .64, 1);
+  --duration-fast: 220ms;
+  --duration-normal: 320ms;
+}
+html { scroll-behavior: smooth; }
+body { background: var(--nera-cream); }
+.workspace { background: #faf8f5; }
+.topbar {
+  z-index: 40;
+  background: rgba(255, 255, 255, .93);
+  backdrop-filter: blur(12px);
+  border-color: #e7e0d8;
+}
+.sidebar { background: #f6f1e9; }
+.nav-item.active {
+  color: #963913;
+  background: #fff0e5;
+  box-shadow: inset 3px 0 0 #a4461f;
+}
+.nav-item.active b { background: #f4d1ba; }
+.nav-item:hover:not(.active) { color: #a4461f; }
+.card:not(.revenue):not(.photo-card):not(.marketing-intro),
+.menu-card, .recipe-card, .order-panel { background-color: #fff; }
+.sales-card, .campaign {
+  border: 1px solid transparent !important;
+  background: linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(135deg, #c8a282, #e6d5c3 48%, #d0ab89) border-box !important;
+}
+.marketing-intro {
+  border-color: #aa431c;
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 83% 14%, #ffd6a555, transparent 44%),
+    linear-gradient(108deg, #963918 0%, #bd4c17 53%, #ed7b29 100%);
+}
+.marketing-intro::before {
+  display: block;
+  inset: -70% -20%;
+  transform: rotate(-23deg);
+  background: linear-gradient(90deg, transparent 43%, #ffffff19 50%, transparent 57%);
+}
+.marketing-intro .ai-label {
+  display: inline-flex;
+  border: 1px solid #ffffff67;
+  border-radius: 999px;
+  background: #ffffff24;
+  backdrop-filter: blur(8px);
+  padding: 7px 13px;
+}
+.marketing-intro h2 { max-width: 16ch; }
+.button, .icon-button, .nav-item, .text-button, .segmented button,
+.pos-tabs button, .category-list button, .round-link, .login-submit,
+.demo-credentials button, .role-option, .menu-card button, .quantity-control button {
+  transition: transform var(--duration-fast) var(--ease-silky),
+    background-color var(--duration-fast) var(--ease-silky),
+    color var(--duration-fast) var(--ease-silky),
+    border-color var(--duration-fast) var(--ease-silky),
+    box-shadow var(--duration-fast) var(--ease-silky);
+}
+button:active:not(:disabled) {
+  transform: scale(.97);
+  transition-duration: 120ms;
+}
+.button.accent-cta { background: var(--nera-orange); color: #fff; }
+.button.accent-cta:hover { background: var(--nera-orange-hover); box-shadow: 0 8px 20px -8px #a4461f80; }
+.button.accent-cta.secondary { background: #fff; color: var(--nera-orange); border-color: #cc9b7e; }
+.button.accent-cta.secondary:hover { background: #fff6ef; }
+.button.accent-cta > svg:last-child {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--nera-orange);
+  transition: transform var(--duration-normal) var(--ease-silky);
+}
+.button.accent-cta.secondary > svg:last-child { background: var(--nera-orange); color: #fff; }
+.button.accent-cta:hover > svg:last-child { transform: translate(2px, -2px); }
+.button.accent-cta:active:not(:disabled) { transform: scale(.97); }
+.segmented {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 3px;
+  background: #f0ede9;
+  isolation: isolate;
+}
+.segmented::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: var(--nera-orange);
+  box-shadow: 0 2px 8px #a4461f40;
+  transition: transform var(--duration-normal) var(--ease-spring);
+}
+.segmented:has(> button:nth-child(2).selected)::before { transform: translateX(100%); }
+.segmented button { position: relative; z-index: 1; min-width: 0; }
+.segmented button.selected { background: transparent; color: #fff; box-shadow: none; }
+.segmented button:not(.selected) { background: transparent; color: #57534e; }
+.page-heading { animation: laris-page-in 360ms var(--ease-silky) both; }
+@keyframes laris-page-in {
+  from { opacity: .55; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .button:hover:not(:disabled), .login-submit:hover:not(:disabled) { transform: translateY(-1px); }
+  .button:hover:active:not(:disabled), .login-submit:hover:active:not(:disabled) { transform: scale(.97); }
+  .compact:hover, .compact:focus-within { transform: translateY(-4px); }
+  .compact:hover .round-link, .compact:focus-within .round-link {
+    color: #fff;
+    background: #18181b;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .page-heading { animation: none; }
+  .segmented::before { transition: none; }
+}
