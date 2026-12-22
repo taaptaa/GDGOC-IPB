@@ -1,11 +1,12 @@
 import React,{useState,useEffect,useRef} from 'react';
 import{createRoot}from'react-dom/client';
 import{ArrowUpRight,ArrowDownRight,ArrowRight,ArrowLeft,Check,ChevronDown,Plus,Search,Bell,Settings,LayoutDashboard,Package,ChartNoAxesCombined,Megaphone,History,Leaf,ShieldCheck,Clock,Download,X,SlidersHorizontal,Coffee,ShoppingBag,Users,TrendingUp,CheckCircle2,Menu,LogOut}from'lucide-react';
-import '@fontsource/figtree/400.css';import '@fontsource/figtree/500.css';import '@fontsource/figtree/600.css';import '@fontsource/figtree/700.css';import '@fontsource/gloock/400.css';import './style.css';
+import '@fontsource/figtree/400.css';import '@fontsource/figtree/500.css';import '@fontsource/figtree/600.css';import '@fontsource/figtree/700.css';import '@fontsource-variable/manrope/index.css';import './style.css';
 import { Cashier, RecipeInventory, SalesAnalysis, ActualSalesChart } from './Cashier';
 import { migrateLedger, analyzeSales, number as formatNumber } from './commerce';
 import Login from './Login';
 import { ROLE_CONFIG, canAccess, permittedPage, restoreSession, saveSession, clearSession } from './roles';
+import './nera.css';
 const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
 const initialProducts=[{id:1,name:'Kopi Arabika',detail:'Biji kopi · Kemasan 1 kg',qty:6,unit:'kg',days:3,price:120000,amount:24,icon:'coffee'},{id:2,name:'Gula aren',detail:'Bahan baku · Kemasan 500 g',qty:12,unit:'pcs',days:5,price:18000,amount:20},{id:3,name:'Susu UHT',detail:'Bahan baku · Kemasan 1 liter',qty:8,unit:'liter',days:4,price:19000,amount:24},{id:4,name:'Cokelat bubuk',detail:'Bahan baku · Kemasan 1 kg',qty:29,unit:'kg',days:18,price:85000,amount:6},{id:5,name:'Cup kertas 12 oz',detail:'Kemasan · Satuan',qty:240,unit:'pcs',days:31,price:900,amount:100}];
 const campaigns=[{id:1,name:'Teman sore yang pas',type:'Paket kopi + roti',channel:'Instagram & WhatsApp',budget:150000,impact:840000,description:'Satu kopi favorit, satu roti hangat. Lebih nikmat dinikmati bersama.',image:'/images/coffee-cup.jpg',tag:'Paling sesuai untuk usaha Anda'},{id:2,name:'Lama tak berjumpa',type:'Promo pelanggan setia',channel:'WhatsApp',budget:80000,impact:520000,description:'Ajak pelanggan kembali dengan diskon 10% untuk kunjungan berikutnya.',image:'/images/cafe-interior.jpg',tag:'Untuk pelanggan setia'},{id:3,name:'Cerita di balik secangkir',type:'Konten menu pilihan',channel:'Instagram Reels',budget:0,impact:310000,description:'Bagikan proses meracik kopi, dari biji pilihan sampai tegukan pertama.',image:'/images/coffee-table.jpg',tag:'Bangun kedekatan'}];

@@ -1,0 +1,150 @@
+/* Nera Finance visual direction adapted for the Laris F&B workspace.
+   Manrope supplies the geometric display voice; Figtree keeps dense UI readable. */
+:root {
+  --nera-canvas: #fff;
+  --nera-surface: #f5f3ef;
+  --nera-surface-alt: #f4ebe0;
+  --nera-ink: #291f18;
+  --nera-body: #2f240e;
+  --nera-muted: #605549;
+  --nera-orange: #ff6a00;
+  --nera-action: #a43c06;
+  --nera-line: rgba(60, 40, 0, .13);
+  --ink: var(--nera-ink);
+  --muted: var(--nera-muted);
+  --line: var(--nera-line);
+  color: var(--nera-body);
+  background: var(--nera-canvas);
+}
+body { background: var(--nera-canvas); color: var(--nera-body); }
+.app { max-width: 1500px; }
+.topbar {
+  background: rgba(255, 255, 255, .94);
+  border-color: #e5e1db;
+  box-shadow: 0 1px 0 #1b18140d;
+}
+.brand, .page-heading h1, .section-head h2, .marketing-intro h2,
+.photo-card h2, .recommendation h2, .campaign h2, .revenue-number,
+.chart-total, .compact strong, .login-brand, .login-aside h1,
+.login-card h2, .menu-price > strong, .payment-total > strong,
+.grand-total, .analysis-cards h3 {
+  font-family: 'Manrope Variable', Manrope, 'Arial Narrow', Arial, sans-serif;
+  font-weight: 750;
+  font-synthesis: none;
+}
+.brand { font-size: 31px; letter-spacing: -.065em; }
+.page-heading h1 {
+  max-width: 24ch;
+  font-size: clamp(27px, 2.5vw, 36px);
+  line-height: 1.16;
+  letter-spacing: -.045em;
+}
+.section-head h2 { font-size: clamp(19px, 1.45vw, 24px); letter-spacing: -.035em; }
+.recommendation h2 { font-size: clamp(22px, 1.85vw, 28px); letter-spacing: -.04em; }
+.revenue-number { font-size: clamp(29px, 2.7vw, 40px); letter-spacing: -.045em; }
+.chart-total, .compact strong { letter-spacing: -.045em; }
+.date-line, .workspace-label, .campaign-tag { letter-spacing: .08em; }
+.workspace {
+  background: var(--nera-surface);
+  border-color: #e7e2db;
+  box-shadow: 0 2px 12px #3c28000a;
+}
+.sidebar { background: var(--nera-surface-alt); }
+.nav-item.active {
+  background: #fff2e6;
+  color: #8a3808;
+  box-shadow: inset 3px 0 0 var(--nera-orange);
+}
+.nav-item:hover:not(.active) { color: #8a3808; background: #fff9f2; }
+.card:not(.revenue):not(.photo-card):not(.marketing-intro),
+.menu-card, .recipe-card, .order-panel {
+  background: var(--nera-canvas);
+  border: 1px solid var(--nera-line);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px #3c28000a;
+}
+.sales-card, .campaign {
+  background: var(--nera-canvas) !important;
+  border: 1px solid var(--nera-line) !important;
+}
+.campaign:hover, .campaign:focus-within,
+.menu-card:hover, .menu-card:focus-within {
+  border-color: #ff6a0059 !important;
+}
+.revenue {
+  border-color: #4b3927;
+  background: radial-gradient(circle at 83% 0%, #6d4c27 0, transparent 48%),
+    repeating-radial-gradient(ellipse at 125% 90%, transparent 0 22px,
+      #fff4e613 23px 24px, transparent 25px 43px),
+    linear-gradient(125deg, #4b3927, #271f1b);
+}
+.marketing-intro {
+  border: 1px solid #e66416;
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 83% 18%, #ffd59d7a, transparent 46%),
+    linear-gradient(105deg, #993606 0%, #cf4d05 54%, #ff7b1d 100%);
+}
+.marketing-intro h2 { font-size: clamp(30px, 3vw, 43px); letter-spacing: -.045em; }
+.marketing-intro .status.good { background: #fff2e6; color: #8a3808; }
+.ai-label, .campaign-tag, .approval-mini > svg, .notice > svg { color: #a43c06; }
+.button { background: #34302c; color: #fff; }
+.button:hover { background: #291f18; }
+.button.secondary { background: #fff; color: var(--nera-ink); border-color: #d8cabe; }
+.button.secondary:hover { background: #fff7f0; border-color: #cba98e; }
+.button.accent-cta { background: var(--nera-action); color: #fff; }
+.button.accent-cta:hover { background: #873105; box-shadow: 0 8px 20px -8px #a43c0680; }
+.button.accent-cta.secondary { background: #fff2e6; color: #8a3808; border-color: #ddb999; }
+.button.accent-cta.secondary:hover { background: #ffe9d8; }
+.button.accent-cta > svg:last-child { color: var(--nera-action); }
+.button.accent-cta.secondary > svg:last-child { color: #fff; background: var(--nera-action); }
+.text-button { color: #8a3808; }
+.text-button:hover { color: #a43c06; }
+.segmented { background: #ede6dd; }
+.segmented::before { background: var(--nera-action); box-shadow: 0 2px 8px #a43c0640; }
+.pos-tabs { background: #ede6dd; }
+.pos-tabs button.selected, .category-list button.selected { background: var(--nera-action); color: #fff; }
+.status.warning { color: #8a3808; background: #ffe8d2; }
+.status.good { color: #305740; background: #e8efe4; }
+.photo-card { border-radius: 14px; }
+.photo-overlay { background: linear-gradient(180deg, #1d181444, transparent 42%, #1d1814ec 100%); }
+.menu-art, .menu-latte .menu-art, .menu-aren .menu-art,
+.menu-chocolate .menu-art, .menu-roti .menu-art,
+.menu-paket .menu-art { background: #f4ebe0; color: #8a3808; }
+.menu-count, .mobile-cart-shortcut { background: var(--nera-action); }
+th { background: #f4ebe0; color: #605549; }
+.search, input, textarea, select { background: #fff; border-color: #d7cec5; }
+input:focus-visible, textarea:focus-visible, select:focus-visible,
+button:focus-visible, a:focus-visible {
+  outline: 2px solid #a43c06;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px #ff6a0024;
+}
+dialog { background: #fff; border-color: #e5e1db; box-shadow: 0 24px 80px #241b1738; }
+.toast { background: #291f18; }
+.login-shell, .login-main { background: #fff; color: var(--nera-body); }
+.login-aside {
+  background: linear-gradient(130deg, #8a3808e8, #f96306c9),
+    url('/images/coffee-table.jpg') center/cover;
+}
+.login-aside h1 { font-size: clamp(38px, 4.1vw, 60px); letter-spacing: -.055em; }
+.login-card h2 { font-size: clamp(30px, 3vw, 40px); letter-spacing: -.05em; }
+.login-welcome { color: #8a3808; }
+.role-option, .demo-credentials { background: #f5f3ef; border-color: #ded4c8; border-radius: 14px; }
+.role-option.selected { background: #fff2e6; border-color: #c85a15; box-shadow: 0 0 0 1px #c85a15; }
+.role-icon { color: #8a3808; background: #ffebd7; }
+.role-check, .login-submit { background: var(--nera-action); }
+.login-submit:hover { background: #873105; }
+.login-fields input { background: #fff; }
+.demo-credentials button { background: #fff; color: #8a3808; border-color: #d5b69d; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .compact:hover, .compact:focus-within,
+  .menu-card:hover, .menu-card:focus-within { transform: translateY(-2px); }
+}
+@media (max-width: 620px) {
+  .card:not(.revenue):not(.photo-card):not(.marketing-intro),
+  .menu-card, .recipe-card, .order-panel { border-radius: 14px; }
+  .login-aside h1 { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}

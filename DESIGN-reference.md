@@ -1,28 +1,26 @@
 # Arah desain Laris
 
-Laris adalah ruang kerja F&B untuk owner, kasir, manajer logistik, dan tim marketing. Desainnya mengambil inspirasi visual editorial hospitality dari dokumen referensi yang diberikan pengguna, lalu menyesuaikannya untuk pekerjaan harian yang padat data.
+Laris adalah dashboard F&B untuk owner, kasir, manajer logistik, dan tim marketing. Tampilan terbarunya mengambil prinsip visual dari dokumen `nerafinance.id-DESIGN.md` dan rekaman Nera yang diberikan pengguna. Pola halaman publik disesuaikan untuk pekerjaan operasional yang padat data.
 
-## Prinsip visual
+## Warna dan permukaan
 
-- Permukaan kertas `#F4EBDD`, kartu krem `#FFF4E6`, teks utama `#1B1814`, dan teks pendukung `#656058`.
-- Terracotta `#A4461F` dipakai sebagai aksen kecil pada label dan penanda. Warna status tetap memiliki teks yang menjelaskan maknanya.
-- Gloock digunakan untuk judul dan angka sorotan; Figtree untuk navigasi, tabel, formulir, dan teks kerja.
-- Foto makanan dan suasana kedai menjadi aksen pada login, ringkasan, dan pemasaran. Aset foto disimpan di `public/images` agar tidak bergantung pada layanan gambar saat aplikasi dijalankan.
-- Garis pemisah tipis dan perbedaan warna permukaan membangun hierarki. Bayangan hanya muncul saat interaksi yang memang perlu terasa terangkat.
+- Kanvas putih `#FFFFFF`, panel beige `#F5F3EF`, serta bidang selingan `#F4EBE0`.
+- Teks utama cokelat gelap `#291F18`; teks pendukung `#605549`.
+- Oranye `#FF6A00` menandai aksen dan fokus visual. Tombol utama memakai oranye lebih gelap agar teks putih tetap terbaca.
+- Kartu menggunakan batas tipis, sudut 14–16 piksel, dan bayangan hangat yang ringan. Kartu yang dapat diklik merespons hover.
+- Hero pemasaran memakai gradasi oranye dan cahaya lembut. Foto F&B tetap muncul pada login, kartu ringkasan, dan kampanye; asetnya disimpan di `public/images`.
 
-## Penyesuaian untuk dashboard
+## Tipografi
 
-- Ukuran judul editorial dibatasi agar tabel, takaran bahan, dan alur pembayaran tetap terbaca.
-- Navigasi tetap menunjukkan halaman aktif; tiap peran hanya melihat halaman yang sesuai wewenangnya.
-- Tombol dan pilihan berbentuk pil dengan target sentuh minimal 44 piksel. Fokus keyboard terlihat jelas.
-- Data penjualan dan stok menggunakan angka tabular. Warna tidak menjadi satu-satunya penanda status.
-- Gerak kecil hanya muncul pada perangkat yang mendukung hover. Preferensi `prefers-reduced-motion` menonaktifkan animasi.
-- Struk cetak menggunakan tipografi sederhana agar cocok untuk printer kasir.
+- Manrope Variable dipakai untuk judul, angka sorotan, dan merek. Ini memberi bentuk sans geometris yang mendekati arah Nera tanpa memakai Inter.
+- Figtree dipakai untuk navigasi, isi, formulir, tabel, dan tombol. Kedua font dibundel lokal melalui Fontsource.
+- Ukuran judul dashboard dijaga di sekitar 27–43 piksel agar informasi stok, laporan, dan kasir tetap mudah dibaca. Angka transaksi menggunakan angka tabular.
 
-Referensi asli ditujukan untuk travel dan hospitality. Pola seperti hero layar penuh, marquee, dan grid editorial empat kolom tidak dipaksakan ke halaman kasir karena menghambat tugas operasional.
+## Interaksi
 
-## Interaksi dari referensi Nera
+- Setiap tombol memberi respons tekan singkat. CTA utama menggerakkan ikon panah; pilihan dua arah memakai indikator kapsul yang meluncur.
+- Navigasi menunjukkan halaman aktif. Dialog dan perubahan data hanya terjadi setelah pengguna memilih tindakan yang sesuai.
+- Fokus keyboard terlihat jelas, target sentuh minimal 44 piksel, dan status selalu disertai teks.
+- `prefers-reduced-motion` mematikan animasi serta smooth scroll. Struk cetak tetap memakai tata letak sederhana.
 
-Rekaman Nera memperlihatkan navigasi yang memberi tanda halaman aktif, hero oranye dengan cahaya lembut, dan respons hover yang singkat. Di Laris pola itu diterapkan pada halaman pemasaran, navigasi peran, tombol aksi, serta pilihan periode dan tab takaran bahan. Seluruh tombol memberi respons tekan yang halus; pilihan dua arah memakai indikator kapsul yang bergeser dan keadaan aktifnya diumumkan lewat `aria-pressed`.
-
-Animasi tidak mengubah data usaha. Dialog tetap dibuka oleh tindakan pengguna, sedangkan persetujuan pembelian dan kampanye tetap memerlukan klik akhir yang jelas. Gerak dihentikan ketika pengguna memilih reduced motion. Bola logo bank, maskot Nera, dan ilustrasi dompet tidak digunakan karena Laris tidak memiliki integrasi tersebut.
+Rincian visual halaman publik Nera, termasuk logo bank dan maskot, tidak mewakili fitur Laris. Desain Laris mempertahankan alur kasir, persetujuan stok, dan kampanye sesuai peran masing-masing.
