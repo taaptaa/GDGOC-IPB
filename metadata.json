@@ -1,6 +1,0 @@
-{
-  "name": "Laris",
-  "description": "Ruang operasional terpadu UMKM F&B: kasir POS cepat, inventori berbasis resep, pembukuan SAK EMKM, pemasaran, laporan laba kotor, dan studio grafis SVG ber-layer.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
