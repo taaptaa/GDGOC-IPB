@@ -1,0 +1,300 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user account profile containing PII and permanent 1-user-1-role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["owner", "logistik", "marketing", "kasir"] },
+        "workspaceId": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "workspaceId", "createdAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Shared F&B business workspace storing store settings and ownership.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "largeTextDefault": { "type": "boolean" },
+        "demoSeeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessName", "ownerUid", "largeTextDefault", "demoSeeded", "createdAt"]
+    },
+    "WorkspaceMember": {
+      "title": "Workspace Member",
+      "description": "Non-PII membership record tying a user UID to exactly one role inside a workspace.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "logistik", "marketing", "kasir"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "joinedAt"]
+    },
+    "Ingredient": {
+      "title": "Ingredient",
+      "description": "Raw material inventory record with unit conversion for recipe costing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 60 },
+        "stock": { "type": "number" },
+        "unit": { "type": "string", "enum": ["kg", "liter", "kemasan", "pcs"] },
+        "recipeUnit": { "type": "string", "enum": ["g", "ml", "pcs"] },
+        "conversionFactor": { "type": "number" },
+        "minStock": { "type": "number" },
+        "dailyUsage": { "type": "number" },
+        "costPerUnit": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "category", "stock", "unit", "recipeUnit", "conversionFactor", "minStock", "dailyUsage", "costPerUnit"]
+    },
+    "MenuItem": {
+      "title": "Menu Item",
+      "description": "Sellable F&B menu item with recipe ingredients and static image reference.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["Kopi", "Non-kopi", "Makanan", "Paket"] },
+        "price": { "type": "number" },
+        "image": { "type": "string", "maxLength": 300 },
+        "recipe": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "category", "price", "image", "recipe"]
+    },
+    "PurchaseSuggestion": {
+      "title": "Purchase Suggestion",
+      "description": "Low-stock restock recommendation requiring review before creating a purchase invoice.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ingredientId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ingredientName": { "type": "string", "maxLength": 120 },
+        "supplierName": { "type": "string", "maxLength": 120 },
+        "suggestedQty": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 30 },
+        "estimatedCost": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 300 },
+        "note": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["Menunggu", "Disetujui", "Ditolak", "Selesai"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ingredientId", "ingredientName", "suggestedQty", "unit", "estimatedCost", "reason", "status"]
+    },
+    "Purchase": {
+      "title": "Purchase Invoice",
+      "description": "Supplier purchase record computed under SAK EMKM inventory acquisition cost rules.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 20 },
+        "supplier": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ingredientId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ingredientName": { "type": "string", "maxLength": 120 },
+        "qty": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 30 },
+        "unitPrice": { "type": "number" },
+        "discount": { "type": "number" },
+        "shippingCost": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "method": { "type": "string", "enum": ["Tunai", "Kredit"] },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "paymentStatus": { "type": "string", "enum": ["Lunas", "Belum lunas"] },
+        "goodsReceived": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "paidAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "invoiceNo", "date", "supplier", "ingredientId", "ingredientName", "qty", "unit", "unitPrice", "discount", "shippingCost", "totalCost", "method", "paymentStatus", "goodsReceived", "createdBy"]
+    },
+    "JournalEntry": {
+      "title": "Journal Entry",
+      "description": "Immutable double-entry accounting journal line pair following SAK EMKM codes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "purchaseId": { "type": "string", "maxLength": 64 },
+        "invoiceNo": { "type": "string", "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 240 },
+        "debitAccount": { "type": "string", "maxLength": 60 },
+        "creditAccount": { "type": "string", "maxLength": 60 },
+        "amount": { "type": "number" },
+        "entryType": { "type": "string", "enum": ["pembelian_tunai", "pembelian_kredit", "pelunasan_utang"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "purchaseId", "invoiceNo", "date", "description", "debitAccount", "creditAccount", "amount", "entryType"]
+    },
+    "Campaign": {
+      "title": "Marketing Campaign",
+      "description": "Evidence-backed promotional campaign triggered by sales decline or social trends.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "triggerType": { "type": "string", "enum": ["penurunan_penjualan", "tren_medsos"] },
+        "channel": { "type": "string", "maxLength": 60 },
+        "targetMenuId": { "type": "string", "maxLength": 64 },
+        "targetMenuName": { "type": "string", "maxLength": 100 },
+        "reason": { "type": "string", "maxLength": 400 },
+        "signalSource": { "type": "string", "maxLength": 180 },
+        "potentialImpact": { "type": "string", "maxLength": 180 },
+        "scheduledDate": { "type": "string", "maxLength": 20 },
+        "caption": { "type": "string", "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["Menunggu", "Disetujui", "Ditolak"] },
+        "references": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "triggerType", "channel", "targetMenuId", "targetMenuName", "reason", "signalSource", "potentialImpact", "scheduledDate", "caption", "status"]
+    },
+    "Transaction": {
+      "title": "POS Transaction",
+      "description": "Immutable completed point-of-sale receipt with recipe and price snapshots.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receiptNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 20 },
+        "createdAtIso": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "orderType": { "type": "string", "enum": ["Makan di tempat", "Bawa pulang"] },
+        "tableNo": { "type": "string", "maxLength": 20 },
+        "paymentMethod": { "type": "string", "enum": ["Tunai", "QRIS", "Debit"] },
+        "referenceNo": { "type": "string", "maxLength": 80 },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "cashReceived": { "type": "number" },
+        "changeAmount": { "type": "number" },
+        "totalCogs": { "type": "number" },
+        "cashierName": { "type": "string", "maxLength": 120 },
+        "cashierUid": { "type": "string", "maxLength": 128 },
+        "items": { "type": "array" }
+      },
+      "required": ["id", "receiptNo", "date", "createdAtIso", "customerName", "orderType", "paymentMethod", "subtotal", "discount", "total", "totalCogs", "cashierName", "cashierUid", "items"]
+    },
+    "StockMutation": {
+      "title": "Stock Mutation",
+      "description": "Immutable inventory movement log for sales, purchases, adjustments, and spoilage.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ingredientId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ingredientName": { "type": "string", "maxLength": 120 },
+        "delta": { "type": "number" },
+        "stockAfter": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 30 },
+        "reason": { "type": "string", "maxLength": 160 },
+        "note": { "type": "string", "maxLength": 260 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 20 },
+        "createdAtIso": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ingredientId", "ingredientName", "delta", "stockAfter", "unit", "reason", "actorName", "actorUid", "date", "createdAtIso"]
+    },
+    "ActivityLog": {
+      "title": "Activity Log",
+      "description": "Immutable operational audit event displayed in Ringkasan and Aktivitas Usaha.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["kasir", "stok", "pembelian", "pemasaran", "menu", "sistem"] },
+        "title": { "type": "string", "maxLength": 140 },
+        "detail": { "type": "string", "maxLength": 320 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 20 },
+        "createdAtIso": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "category", "title", "detail", "actorName", "actorUid", "date", "createdAtIso"]
+    },
+    "GraphicAsset": {
+      "title": "Editable Layered SVG Graphic Asset",
+      "description": "Sanitized layered SVG asset created or imported for menus and marketing campaigns.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetType": { "type": "string", "enum": ["menu", "campaign"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "aspectRatio": { "type": "string", "enum": ["1:1", "4:3", "4:5", "9:16"] },
+        "svgContent": { "type": "string", "minLength": 20, "maxLength": 120000 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "targetType", "targetId", "aspectRatio", "svgContent", "createdBy"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles with PII and immutable role binding."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Business workspace configuration and ownership metadata."
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Authoritative role roster inside a workspace."
+    },
+    "/workspaces/{workspaceId}/ingredients/{ingredientId}": {
+      "schema": { "$ref": "#/entities/Ingredient" },
+      "description": "Raw material inventory items."
+    },
+    "/workspaces/{workspaceId}/menus/{menuId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Menu catalog with recipe formulas."
+    },
+    "/workspaces/{workspaceId}/purchaseSuggestions/{suggestionId}": {
+      "schema": { "$ref": "#/entities/PurchaseSuggestion" },
+      "description": "Pending and reviewed restock suggestions."
+    },
+    "/workspaces/{workspaceId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "SAK EMKM supplier purchase invoices."
+    },
+    "/workspaces/{workspaceId}/journalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Immutable double-entry purchase journal lines."
+    },
+    "/workspaces/{workspaceId}/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Evidence-backed marketing campaigns."
+    },
+    "/workspaces/{workspaceId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Immutable completed POS sales transactions."
+    },
+    "/workspaces/{workspaceId}/stockMutations/{mutationId}": {
+      "schema": { "$ref": "#/entities/StockMutation" },
+      "description": "Immutable stock movement audit trail."
+    },
+    "/workspaces/{workspaceId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable workspace activity feed."
+    },
+    "/workspaces/{workspaceId}/graphicAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/GraphicAsset" },
+      "description": "Sanitized editable layered SVG assets linked to menus or campaigns."
+    }
+  }
+}
