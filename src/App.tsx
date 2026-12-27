@@ -32,6 +32,7 @@ import {
   type WorkspaceData,
 } from './types';
 import { auth, extractFriendlyError, googleProvider } from './lib/firebase';
+import { SyncStatusBadge } from './components/SyncStatusBadge';
 import {
   addIngredient,
   adjustIngredientStock,
@@ -525,7 +526,10 @@ function LarisApp() {
     <div className="flex h-full flex-col justify-between floating-sidebar rounded-3xl px-3.5 py-4">
       <div className="min-h-0 flex-1 flex flex-col">
         <div className="px-2 pb-4 border-b border-white/10">
-          <LarisLogo size="sm" />
+          <div className="flex items-center justify-between gap-2">
+            <LarisLogo size="sm" />
+            <SyncStatusBadge compact />
+          </div>
           <p className="mt-2.5 truncate text-xs font-semibold text-white">{businessName}</p>
           <p className="text-[11px] text-[var(--ink-muted)] truncate">{roleMeta?.title}</p>
         </div>
@@ -669,9 +673,12 @@ function LarisApp() {
               {PAGE_LABELS[activePage]}
             </span>
           </div>
-          <span className="rounded-full border border-white/14 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[#BAC4D8] whitespace-nowrap shrink-0">
-            {roleMeta?.shortLabel}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <SyncStatusBadge compact />
+            <span className="rounded-full border border-white/14 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[#BAC4D8] whitespace-nowrap">
+              {roleMeta?.shortLabel}
+            </span>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-7 lg:py-8 overflow-x-clip">

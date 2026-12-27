@@ -23,6 +23,7 @@ import {
   SpringButton,
   TiltButton,
 } from './MotionPrimitives';
+import { VoicePosSandbox } from './VoicePosSandbox';
 
 const HERO_PANORAMA = '/src/assets/images/hero_fnb_panorama_1798073929849.jpg';
 const BOTTOM_SCENE = '/src/assets/images/scene_bottom_fnb_1798073931050.jpg';
@@ -450,6 +451,9 @@ export function LandingView({
           </MaskReveal>
         </div>
       </section>
+
+      {/* Interactive Zero-Login Sandbox: Voice POS & Offline-First */}
+      <VoicePosSandbox onSignIn={onGoogleSignIn} />
 
       {/* Scene 3: Signature 3D Floating Breakout Card Carousel with Parallax & Tilt */}
       <section

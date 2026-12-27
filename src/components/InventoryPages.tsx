@@ -2,15 +2,19 @@ import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
+  Camera,
   Check,
   CheckCircle2,
   Download,
   FilePlus2,
+  Loader2,
   Plus,
   Search,
   SlidersHorizontal,
+  Sparkles,
   XCircle,
 } from 'lucide-react';
+import { scanPurchaseReceiptImage, type ReceiptOcrDraft } from '../lib/aiClients';
 import type {
   Ingredient,
   JournalEntry,
@@ -585,6 +589,35 @@ export function PembelianPage({
   const [dueDate, setDueDate] = useState(toDateStr());
   const [goodsReceived, setGoodsReceived] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [scanningReceipt, setScanningReceipt] = useState(false);
+  const [ocrDraft, setOcrDraft] = useState<ReceiptOcrDraft | null>(null);
+  const receiptInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const handleScanReceiptFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setScanningReceipt(true);
+    try {
+      const draft = await scanPurchaseReceiptImage(file, ingredients);
+      setOcrDraft(draft);
+      if (draft.supplier) setSupplier(draft.supplier);
+      if (draft.invoiceNo) setInvoiceNo(draft.invoiceNo);
+      if (draft.date) setDate(draft.date);
+      if (draft.matchedIngredientId) setIngredientId(draft.matchedIngredientId);
+      if (draft.qty > 0) setQty(String(draft.qty));
+      if (draft.unitPrice > 0) setUnitPrice(String(draft.unitPrice));
+      setDiscount(String(draft.discount || 0));
+      setShippingCost(String(draft.shippingCost || 0));
+      setMethod(draft.method);
+      setModalOpen(true);
+      onToast('Foto nota berhasil dibaca AI. Mohon verifikasi angka sebelum menyimpan.', 'info');
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Gagal membaca foto nota.', 'error');
+    } finally {
+      setScanningReceipt(false);
+    }
+  };
 
   React.useEffect(() => {
     if (!prefillSuggestion) return;
@@ -671,7 +704,23 @@ export function PembelianPage({
             </p>
           </div>
         </MaskReveal>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <input
+            ref={receiptInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => void handleScanReceiptFile(e)}
+            className="hidden"
+          />
+          <SpringButton
+            disabled={scanningReceipt}
+            onClick={() => receiptInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 btn-glass rounded-xl px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/[0.12] cursor-pointer whitespace-nowrap disabled:opacity-60"
+          >
+            {scanningReceipt ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+            {scanningReceipt ? 'Membaca nota…' : 'Scan foto nota (AI)'}
+          </SpringButton>
           <SpringButton
             onClick={handleExportCsv}
             className="inline-flex items-center gap-1.5 btn-glass rounded-xl px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/[0.12] cursor-pointer whitespace-nowrap"
@@ -680,7 +729,10 @@ export function PembelianPage({
             Ekspor CSV
           </SpringButton>
           <SpringButton
-            onClick={() => setModalOpen(true)}
+            onClick={() => {
+              setOcrDraft(null);
+              setModalOpen(true);
+            }}
             className="btn-coral inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-4 w-4" />
@@ -868,6 +920,23 @@ export function PembelianPage({
         maxWidth="max-w-xl"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
+          {ocrDraft && (
+            <div className="rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 p-3 text-xs space-y-1">
+              <div className="flex items-center justify-between gap-2 font-bold text-[#FBBF24]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Draf OCR Nota AI (Verifikasi Manusia Wajib)
+                </span>
+                <span>Akurasi: {Math.round(ocrDraft.confidence * 100)}%</span>
+              </div>
+              {ocrDraft.rawItemName && (
+                <p className="text-[#E2E8F0]">Item terdeteksi di nota: <span className="font-semibold">{ocrDraft.rawItemName}</span></p>
+              )}
+              {ocrDraft.notes && (
+                <p className="text-[var(--ink-secondary)]">{ocrDraft.notes}</p>
+              )}
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1">Tanggal transaksi</label>
