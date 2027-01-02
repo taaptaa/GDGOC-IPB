@@ -4,21 +4,22 @@ import * as THREE from 'three';
 import {
   ArrowRight,
   Coffee,
-  Mic,
+  Layers,
   Package,
   Pause,
   Play,
   RotateCcw,
-  ScanLine,
-  WifiOff,
+  ShoppingBag,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import { MagneticButton, MaskReveal, ScrollReveal, SpotlightCard } from './MotionPrimitives';
 
-type StationId = 'pos' | 'ocr' | 'stock' | 'kitchen' | 'offline';
+type StationId = 'pos' | 'inventory' | 'studio' | 'analytics';
 
 interface StationMeta {
   id: StationId;
+  code: string;
   label: string;
   shortLabel: string;
   accent: string;
@@ -35,83 +36,73 @@ interface StationMeta {
 const STATIONS: StationMeta[] = [
   {
     id: 'pos',
-    label: 'Kasir Suara & QRIS',
-    shortLabel: 'Kasir Suara',
+    code: '01',
+    label: 'Kasir POS Kilat',
+    shortLabel: 'Kasir POS Kilat',
     accent: '#34D399',
     description:
-      'Catat pesanan lewat suara atau chat santai (paham "ceban/gocap" & angka daerah), lengkap dengan validasi stok resep & QRIS.',
+      'Catat pesanan lewat suara/chat santai atau ketuk cepat, lengkap dengan validasi stok resep gabungan real-time, QRIS, struk thermal, dan mode offline-first.',
     ctaLabel: 'Coba di Sandbox',
     ctaHref: '#sandbox',
-    icon: Mic,
-    cameraTarget: [1.1, 0.9, 1.3],
-    yaw: 0.42,
-    pitch: 0.5,
+    icon: ShoppingBag,
+    cameraTarget: [1.05, 0.95, 1.25],
+    yaw: 0.44,
+    pitch: 0.48,
     distance: 7.4,
   },
   {
-    id: 'ocr',
-    label: 'Scan Nota AI OCR',
-    shortLabel: 'Scan Nota OCR',
-    accent: '#38BDF8',
-    description:
-      'Foto nota belanja supplier, AI mengekstrak item, jumlah, dan harga — tetap lewat cek ulang manusia sebelum masuk stok & jurnal.',
-    ctaLabel: 'Lihat Fitur Penuh',
-    icon: ScanLine,
-    cameraTarget: [-1.85, 0.85, 1.2],
-    yaw: -0.58,
-    pitch: 0.54,
-    distance: 7.2,
-  },
-  {
-    id: 'stock',
-    label: 'Stok & Resep Otomatis',
-    shortLabel: 'Stok & Resep',
+    id: 'inventory',
+    code: '02',
+    label: 'Stok & SAK EMKM',
+    shortLabel: 'Stok & SAK EMKM',
     accent: '#F59E0B',
     description:
-      'Setiap transaksi otomatis memotong takaran resep lintas menu, memantau batas aman bahan baku, dan memberi saran restock.',
-    ctaLabel: 'Lihat Fitur Penuh',
+      'Pantau sisa bahan baku, estimasi hari habis, dan scan foto nota AI OCR dengan cek ulang manusia — faktur tunai/kredit otomatis membentuk jurnal double-entry seimbang.',
+    ctaLabel: 'Lihat Modul',
+    ctaHref: '#modul',
     icon: Package,
-    cameraTarget: [-1.95, 1.15, -1.35],
-    yaw: -0.25,
-    pitch: 0.48,
-    distance: 7.8,
-  },
-  {
-    id: 'kitchen',
-    label: 'Dapur & Barista',
-    shortLabel: 'Dapur Barista',
-    accent: '#FB923C',
-    description:
-      'Pesanan langsung tersambung ke bar kopi & bakery tanpa kertas tercecer. Barista fokus meracik, stok selalu sinkron.',
-    ctaLabel: 'Coba di Sandbox',
-    ctaHref: '#sandbox',
-    icon: Coffee,
-    cameraTarget: [0.35, 1.05, -0.5],
-    yaw: 0.12,
+    cameraTarget: [-1.55, 0.95, -0.2],
+    yaw: -0.42,
     pitch: 0.52,
-    distance: 7.6,
+    distance: 8.2,
   },
   {
-    id: 'offline',
-    label: 'Mode Offline-First',
-    shortLabel: 'Offline-First',
+    id: 'studio',
+    code: '03',
+    label: 'Studio Grafis SVG',
+    shortLabel: 'Studio Grafis SVG',
     accent: '#A78BFA',
     description:
-      'Wi-Fi kedai mati? Kasir tetap jalan menyimpan transaksi ke antrean lokal dan otomatis sinkron saat koneksi kembali online.',
-    ctaLabel: 'Uji Mode Offline',
-    ctaHref: '#sandbox',
-    icon: WifiOff,
-    cameraTarget: [1.95, 1.85, -1.9],
-    yaw: 0.68,
-    pitch: 0.42,
-    distance: 7.1,
+      'Ubah kampanye promosi dan kartu menu menjadi poster vektor berlapis: atur urutan layer, sembunyikan elemen, edit teks langsung, ubah warna, lalu ekspor .svg.',
+    ctaLabel: 'Lihat Modul',
+    ctaHref: '#modul',
+    icon: Layers,
+    cameraTarget: [-1.7, 1.65, -2.15],
+    yaw: -0.18,
+    pitch: 0.36,
+    distance: 7.3,
+  },
+  {
+    id: 'analytics',
+    code: '04',
+    label: 'Analitik & Laba',
+    shortLabel: 'Analitik & Laba',
+    accent: '#38BDF8',
+    description:
+      'Ukur omzet, HPP, laba kotor, dan performa menu Top Gainer / Top Loser dibanding periode sebelumnya dengan grafik dual-axis tajam siap ekspor CSV.',
+    ctaLabel: 'Mulai Sekarang',
+    icon: TrendingUp,
+    cameraTarget: [1.85, 1.35, -1.65],
+    yaw: 0.58,
+    pitch: 0.44,
+    distance: 7.4,
   },
 ];
 
 const DEFAULT_CAMERA = {
-  target: new THREE.Vector3(0, 0.95, 0),
+  target: new THREE.Vector3(0, 0.98, 0),
   yaw: 0.72,
-  pitch: 0.58,
+  pitch: 0.56,
   distance: 10.6,
 };
 
@@ -127,7 +118,7 @@ function setStationHighlight(group: THREE.Group, intensity: number) {
   });
 }
 
-function buildRoundedBox(
+function buildBox(
   w: number,
   h: number,
   d: number,
@@ -137,6 +128,8 @@ function buildRoundedBox(
     metalness?: number;
     emissive?: number;
     emissiveIntensity?: number;
+    transparent?: boolean;
+    opacity?: number;
     highlightable?: boolean;
   }
 ) {
@@ -147,9 +140,11 @@ function buildRoundedBox(
     metalness: options?.metalness ?? 0.08,
     emissive: options?.emissive ?? 0x000000,
     emissiveIntensity: options?.emissiveIntensity ?? 0,
+    transparent: options?.transparent ?? false,
+    opacity: options?.opacity ?? 1,
   });
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = true;
+  mesh.castShadow = !options?.transparent;
   mesh.receiveShadow = true;
   if (options?.highlightable) {
     mesh.userData.highlightable = true;
@@ -162,14 +157,6 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [selectedId, setSelectedId] = useState<StationId | null>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end start'],
-  });
-  const stageY = useTransform(scrollYProgress, [0, 1], [28, -24]);
-  const stageScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.975, 1, 0.985]);
-  const glowY = useTransform(scrollYProgress, [0, 1], [-36, 36]);
   const [hovered, setHovered] = useState<{
     id: StationId;
     x: number;
@@ -180,6 +167,14 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
     return !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   });
   const [webglError, setWebglError] = useState(false);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const stageY = useTransform(scrollYProgress, [0, 1], [28, -24]);
+  const stageScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.975, 1, 0.985]);
+  const glowY = useTransform(scrollYProgress, [0, 1], [-36, 36]);
 
   const selectedRef = useRef<StationId | null>(null);
   const autoRotateRef = useRef<boolean>(autoRotate);
@@ -244,7 +239,6 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-
     const camera = new THREE.PerspectiveCamera(
       34,
       Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
@@ -270,8 +264,8 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
     };
     applyCamera();
 
-    // Lighting — soft warm cafe interior against cool moonlight backdrop
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.9);
+    // Lighting — warm cozy cafe interior against deep navy backdrop
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.92);
     scene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.55);
@@ -288,11 +282,11 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.55);
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.58);
     rimLight.position.set(-7, 5, -5);
     scene.add(rimLight);
 
-    const warmPendantLight = new THREE.PointLight(0xfbbf24, 1.1, 7, 1.6);
+    const warmPendantLight = new THREE.PointLight(0xfbbf24, 1.15, 7.5, 1.6);
     warmPendantLight.position.set(0.6, 2.7, 0.8);
     scene.add(warmPendantLight);
 
@@ -300,83 +294,71 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
     scene.add(root);
 
     // Base beveled plinth
-    const plinth = buildRoundedBox(6.4, 0.38, 5.4, 0x161b2b, {
-      roughness: 0.78,
-      metalness: 0.18,
-    });
+    const plinth = buildBox(6.4, 0.38, 5.4, 0x161b2b, { roughness: 0.78, metalness: 0.18 });
     plinth.position.set(0, -0.19, 0);
     root.add(plinth);
 
-    const plinthTrim = buildRoundedBox(6.52, 0.08, 5.52, 0x334155, {
-      roughness: 0.5,
-      metalness: 0.35,
-    });
+    const plinthTrim = buildBox(6.52, 0.08, 5.52, 0x334155, { roughness: 0.5, metalness: 0.35 });
     plinthTrim.position.set(0, -0.02, 0);
     root.add(plinthTrim);
 
     // Warm wood floor planks
-    const floor = buildRoundedBox(6.0, 0.08, 5.0, 0x8b6240, {
-      roughness: 0.75,
-      metalness: 0.04,
-    });
+    const floor = buildBox(6.0, 0.08, 5.0, 0x8b6240, { roughness: 0.75, metalness: 0.04 });
     floor.position.set(0, 0.04, 0);
     root.add(floor);
 
     for (let i = -2.2; i <= 2.2; i += 0.55) {
-      const plankLine = buildRoundedBox(5.96, 0.012, 0.025, 0x6b472b, {
-        roughness: 0.9,
-      });
+      const plankLine = buildBox(5.96, 0.012, 0.025, 0x6b472b, { roughness: 0.9 });
       plankLine.position.set(0, 0.086, i);
       plankLine.castShadow = false;
       root.add(plankLine);
     }
 
     // Back cutaway walls
-    const backWall = buildRoundedBox(6.0, 2.8, 0.2, 0xe8dfd1, { roughness: 0.85 });
-    backWall.position.set(0, 1.48, -2.4);
+    const backWall = buildBox(6.0, 2.85, 0.2, 0xe8dfd1, { roughness: 0.85 });
+    backWall.position.set(0, 1.5, -2.4);
     root.add(backWall);
 
-    const sideWall = buildRoundedBox(0.2, 2.8, 5.0, 0xdad0c1, { roughness: 0.85 });
-    sideWall.position.set(-2.9, 1.48, 0);
+    const sideWall = buildBox(0.2, 2.85, 5.0, 0xdad0c1, { roughness: 0.85 });
+    sideWall.position.set(-2.9, 1.5, 0);
     root.add(sideWall);
 
     // Dark espresso wainscoting strip
-    const wainscotBack = buildRoundedBox(5.84, 0.65, 0.04, 0x262d3f, { roughness: 0.7 });
+    const wainscotBack = buildBox(5.84, 0.65, 0.04, 0x262d3f, { roughness: 0.7 });
     wainscotBack.position.set(0.08, 0.41, -2.28);
     root.add(wainscotBack);
 
-    const wainscotSide = buildRoundedBox(0.04, 0.65, 4.82, 0x262d3f, { roughness: 0.7 });
+    const wainscotSide = buildBox(0.04, 0.65, 4.82, 0x262d3f, { roughness: 0.7 });
     wainscotSide.position.set(-2.78, 0.41, 0.08);
     root.add(wainscotSide);
 
-    // Back cafe window with warm golden sky glow
-    const windowFrame = buildRoundedBox(2.2, 1.25, 0.08, 0x1e293b, { roughness: 0.5 });
-    windowFrame.position.set(0.45, 1.72, -2.28);
+    // Warm cafe window in center-back
+    const windowFrame = buildBox(1.85, 1.18, 0.08, 0x1e293b, { roughness: 0.5 });
+    windowFrame.position.set(0.2, 1.72, -2.28);
     root.add(windowFrame);
 
-    const windowGlass = buildRoundedBox(2.02, 1.07, 0.04, 0xfde68a, {
+    const windowGlass = buildBox(1.68, 1.0, 0.04, 0xfde68a, {
       roughness: 0.2,
       emissive: 0xf59e0b,
       emissiveIntensity: 0.35,
     });
-    windowGlass.position.set(0.45, 1.72, -2.25);
+    windowGlass.position.set(0.2, 1.72, -2.25);
     root.add(windowGlass);
 
     // Pendant lamps
-    const lampCordPositions = [-0.2, 1.4];
-    for (const lx of lampCordPositions) {
+    for (const lx of [-0.2, 1.4]) {
       const cord = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.015, 0.015, 0.7, 8),
+        new THREE.CylinderGeometry(0.015, 0.015, 0.72, 8),
         new THREE.MeshStandardMaterial({ color: 0x0f172a })
       );
-      cord.position.set(lx, 2.7, 1.05);
+      cord.position.set(lx, 2.72, 1.05);
       root.add(cord);
 
       const shade = new THREE.Mesh(
         new THREE.ConeGeometry(0.24, 0.22, 16),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.4 })
       );
-      shade.position.set(lx, 2.32, 1.05);
+      shade.position.set(lx, 2.34, 1.05);
       root.add(shade);
 
       const bulb = new THREE.Mesh(
@@ -387,36 +369,102 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
           emissiveIntensity: 1.5,
         })
       );
-      bulb.position.set(lx, 2.21, 1.05);
+      bulb.position.set(lx, 2.23, 1.05);
       root.add(bulb);
     }
 
-    // Potted cafe plant (corner accent)
+    // Ambient Espresso Machine & Barista (central living cafe anchor)
+    const barTable = buildBox(1.75, 0.84, 0.72, 0x334155, { roughness: 0.62 });
+    barTable.position.set(0.35, 0.5, -0.62);
+    root.add(barTable);
+
+    const barTop = buildBox(1.84, 0.09, 0.8, 0xdfd3c3, { roughness: 0.45 });
+    barTop.position.set(0.35, 0.96, -0.62);
+    root.add(barTop);
+
+    const espressoBody = buildBox(0.72, 0.5, 0.42, 0x1e293b, { roughness: 0.3, metalness: 0.55 });
+    espressoBody.position.set(0.45, 1.26, -0.66);
+    root.add(espressoBody);
+
+    const espressoAccent = buildBox(0.66, 0.07, 0.44, 0xf97316, {
+      emissive: 0xea580c,
+      emissiveIntensity: 0.35,
+    });
+    espressoAccent.position.set(0.45, 1.5, -0.66);
+    root.add(espressoAccent);
+
+    const steamPuffs: THREE.Mesh[] = [];
+    for (let si = 0; si < 3; si++) {
+      const puff = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 10, 10),
+        new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.45,
+          roughness: 1,
+        })
+      );
+      puff.position.set(0.45 + (si - 1) * 0.08, 1.65 + si * 0.16, -0.6);
+      root.add(puff);
+      steamPuffs.push(puff);
+    }
+
+    for (let ci = 0; ci < 2; ci++) {
+      const cup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.07, 0.055, 0.13, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.35 })
+      );
+      cup.position.set(-0.2 + ci * 0.2, 1.07, -0.5);
+      cup.castShadow = true;
+      root.add(cup);
+    }
+
+    const barista = new THREE.Group();
+    barista.position.set(0.18, 0.08, 0.22);
+    const torso = buildBox(0.4, 0.58, 0.24, 0x0f172a, { roughness: 0.7 });
+    torso.position.set(0, 0.84, 0);
+    barista.add(torso);
+    const apron = buildBox(0.34, 0.48, 0.05, 0xc2410c, { roughness: 0.75 });
+    apron.position.set(0, 0.76, 0.135);
+    barista.add(apron);
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.19, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 })
+    );
+    head.position.set(0, 1.34, 0);
+    head.castShadow = true;
+    barista.add(head);
+    const cap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.195, 0.195, 0.09, 16),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+    );
+    cap.position.set(0, 1.48, 0);
+    barista.add(cap);
+    const legs = buildBox(0.32, 0.5, 0.2, 0x334155, { roughness: 0.8 });
+    legs.position.set(0, 0.29, 0);
+    barista.add(legs);
+    root.add(barista);
+
+    // Potted corner plant
     const pot = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.16, 0.34, 12),
+      new THREE.CylinderGeometry(0.2, 0.15, 0.32, 12),
       new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.8 })
     );
-    pot.position.set(2.35, 0.25, -1.75);
+    pot.position.set(2.48, 0.24, 1.65);
     pot.castShadow = true;
     root.add(pot);
-
-    const leafGeo = new THREE.DodecahedronGeometry(0.28, 0);
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
-    const leaf1 = new THREE.Mesh(leafGeo, leafMat);
-    leaf1.position.set(2.35, 0.62, -1.75);
+    const leaf1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26, 0), leafMat);
+    leaf1.position.set(2.48, 0.58, 1.65);
     leaf1.castShadow = true;
     root.add(leaf1);
-    const leaf2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), leafMat);
-    leaf2.position.set(2.5, 0.82, -1.68);
-    root.add(leaf2);
 
-    // Interactive Station Groups
+    // Interactive Station Groups — aligned 1:1 with Laris's 4 core modules
     const stationGroups: Record<StationId, THREE.Group> = {
       pos: new THREE.Group(),
-      ocr: new THREE.Group(),
-      stock: new THREE.Group(),
-      kitchen: new THREE.Group(),
-      offline: new THREE.Group(),
+      inventory: new THREE.Group(),
+      studio: new THREE.Group(),
+      analytics: new THREE.Group(),
     };
 
     const tagStation = (group: THREE.Group, id: StationId) => {
@@ -427,60 +475,65 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
       root.add(group);
     };
 
-    // --- Station 1: POS Counter (Kasir Suara & QRIS) ---
+    // --- 01: Kasir POS Kilat (POS counter + voice rings + QRIS + offline LED) ---
     const posG = stationGroups.pos;
-    const counterBase = buildRoundedBox(2.55, 0.86, 0.85, 0x3f2a1d, {
+    const counterBase = buildBox(2.45, 0.86, 0.85, 0x3f2a1d, {
       roughness: 0.65,
       emissive: 0x10b981,
       emissiveIntensity: 0,
       highlightable: true,
     });
-    counterBase.position.set(1.05, 0.51, 1.25);
+    counterBase.position.set(1.0, 0.51, 1.28);
     posG.add(counterBase);
 
-    const counterTop = buildRoundedBox(2.68, 0.1, 0.96, 0xf3ece2, { roughness: 0.4 });
-    counterTop.position.set(1.05, 0.99, 1.25);
+    const counterTop = buildBox(2.58, 0.1, 0.96, 0xf3ece2, { roughness: 0.4 });
+    counterTop.position.set(1.0, 0.99, 1.28);
     posG.add(counterTop);
 
-    // Wooden slats decoration on front counter
-    for (let sx = 0.0; sx <= 2.1; sx += 0.26) {
-      const slat = buildRoundedBox(0.08, 0.68, 0.04, 0x7c5032, { roughness: 0.6 });
-      slat.position.set(sx, 0.52, 1.69);
+    for (let sx = 0.0; sx <= 2.0; sx += 0.25) {
+      const slat = buildBox(0.08, 0.68, 0.04, 0x7c5032, { roughness: 0.6 });
+      slat.position.set(sx, 0.52, 1.72);
       posG.add(slat);
     }
 
-    // POS Tablet stand + glowing screen
-    const posStand = buildRoundedBox(0.14, 0.24, 0.14, 0x1e293b, { metalness: 0.5 });
-    posStand.position.set(1.3, 1.16, 1.28);
+    const posStand = buildBox(0.14, 0.24, 0.14, 0x1e293b, { metalness: 0.5 });
+    posStand.position.set(1.18, 1.16, 1.3);
     posG.add(posStand);
 
-    const tablet = buildRoundedBox(0.62, 0.42, 0.05, 0x0f172a, { metalness: 0.4 });
-    tablet.position.set(1.3, 1.32, 1.25);
+    const tablet = buildBox(0.62, 0.42, 0.05, 0x0f172a, { metalness: 0.4 });
+    tablet.position.set(1.18, 1.32, 1.28);
     tablet.rotation.x = -0.26;
     posG.add(tablet);
 
-    const screen = buildRoundedBox(0.54, 0.34, 0.02, 0x34d399, {
+    const screen = buildBox(0.54, 0.34, 0.02, 0x34d399, {
       roughness: 0.2,
       emissive: 0x10b981,
       emissiveIntensity: 0.85,
       highlightable: true,
     });
-    screen.position.set(1.3, 1.32, 1.28);
+    screen.position.set(1.18, 1.32, 1.31);
     screen.rotation.x = -0.26;
     posG.add(screen);
 
-    // QRIS stand
-    const qrisStand = buildRoundedBox(0.24, 0.3, 0.04, 0xf8fafc, { roughness: 0.4 });
-    qrisStand.position.set(1.92, 1.19, 1.38);
+    const qrisStand = buildBox(0.24, 0.3, 0.04, 0xf8fafc, { roughness: 0.4 });
+    qrisStand.position.set(1.82, 1.19, 1.4);
     qrisStand.rotation.y = -0.25;
     posG.add(qrisStand);
-
-    const qrisCode = buildRoundedBox(0.16, 0.16, 0.02, 0x0f172a, { roughness: 0.8 });
-    qrisCode.position.set(1.92, 1.22, 1.405);
+    const qrisCode = buildBox(0.16, 0.16, 0.02, 0x0f172a, { roughness: 0.8 });
+    qrisCode.position.set(1.82, 1.22, 1.425);
     qrisCode.rotation.y = -0.25;
     posG.add(qrisCode);
 
-    // Animated voice wave ring above POS tablet
+    // Offline-first status pill LED mounted on side of counter
+    const syncLed = buildBox(0.28, 0.07, 0.05, 0x34d399, {
+      emissive: 0x34d399,
+      emissiveIntensity: 1.5,
+      highlightable: true,
+    });
+    syncLed.position.set(0.35, 1.07, 1.55);
+    posG.add(syncLed);
+
+    // Pulsing voice wave rings above POS tablet
     const voiceRing = new THREE.Mesh(
       new THREE.TorusGeometry(0.18, 0.022, 10, 28),
       new THREE.MeshStandardMaterial({
@@ -491,277 +544,235 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
         opacity: 0.9,
       })
     );
-    voiceRing.position.set(1.3, 1.72, 1.25);
+    voiceRing.position.set(1.18, 1.72, 1.28);
     voiceRing.rotation.x = Math.PI / 2;
     posG.add(voiceRing);
-
     const voiceRing2 = voiceRing.clone();
     voiceRing2.material = (voiceRing.material as THREE.MeshStandardMaterial).clone();
-    voiceRing2.scale.setScalar(1.35);
     posG.add(voiceRing2);
 
     tagStation(posG, 'pos');
 
-    // --- Station 2: Receipt OCR Desk (Scan Nota AI OCR) ---
-    const ocrG = stationGroups.ocr;
-    const desk = buildRoundedBox(1.45, 0.72, 1.05, 0x2f3b52, {
-      roughness: 0.65,
-      emissive: 0x38bdf8,
-      emissiveIntensity: 0,
-      highlightable: true,
-    });
-    desk.position.set(-1.85, 0.44, 1.2);
-    ocrG.add(desk);
+    // --- 02: Stok & SAK EMKM (ingredient shelf + milk fridge + OCR invoice desk) ---
+    const invG = stationGroups.inventory;
 
-    const deskTop = buildRoundedBox(1.55, 0.08, 1.15, 0xc9a982, { roughness: 0.55 });
-    deskTop.position.set(-1.85, 0.84, 1.2);
-    ocrG.add(deskTop);
-
-    // Paper receipt lying flat
-    const receipt = buildRoundedBox(0.56, 0.02, 0.74, 0xf8fafc, {
-      roughness: 0.9,
-      emissive: 0xe0f2fe,
-      emissiveIntensity: 0.12,
-      highlightable: true,
-    });
-    receipt.position.set(-1.85, 0.9, 1.22);
-    receipt.rotation.y = 0.08;
-    ocrG.add(receipt);
-
-    // Printed lines on receipt
-    for (let li = -0.22; li <= 0.22; li += 0.11) {
-      const line = buildRoundedBox(0.36, 0.01, 0.03, 0x64748b);
-      line.position.set(-1.85, 0.916, 1.22 + li);
-      line.rotation.y = 0.08;
-      ocrG.add(line);
-    }
-
-    // Floating smartphone hovering above receipt
-    const phone = buildRoundedBox(0.32, 0.04, 0.52, 0x0f172a, { metalness: 0.5, roughness: 0.3 });
-    phone.position.set(-1.85, 1.48, 1.22);
-    phone.rotation.y = 0.08;
-    ocrG.add(phone);
-
-    // Animated laser scan bar sweeping across the receipt
-    const scanBar = new THREE.Mesh(
-      new THREE.BoxGeometry(0.58, 0.025, 0.035),
-      new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x38bdf8,
-        emissiveIntensity: 2.0,
-        transparent: true,
-        opacity: 0.92,
-      })
-    );
-    scanBar.position.set(-1.85, 0.95, 1.22);
-    scanBar.rotation.y = 0.08;
-    ocrG.add(scanBar);
-
-    tagStation(ocrG, 'ocr');
-
-    // --- Station 3: Ingredient Shelf & Fridge (Stok & Resep Otomatis) ---
-    const stockG = stationGroups.stock;
-    const shelfFrame = buildRoundedBox(1.55, 1.9, 0.56, 0x4b3621, {
+    const shelfFrame = buildBox(1.38, 1.78, 0.54, 0x4b3621, {
       roughness: 0.72,
       emissive: 0xf59e0b,
       emissiveIntensity: 0,
       highlightable: true,
     });
-    shelfFrame.position.set(-1.92, 1.03, -1.65);
-    stockG.add(shelfFrame);
+    shelfFrame.position.set(-2.0, 0.97, -0.78);
+    invG.add(shelfFrame);
 
-    // Shelves + ingredient jars / bakery trays
     const jarColors = [0x92400e, 0xd97706, 0xfef3c7, 0x78350f, 0x34d399];
     for (let row = 0; row < 2; row++) {
-      const sy = 0.8 + row * 0.62;
-      const shelfBoard = buildRoundedBox(1.62, 0.07, 0.62, 0x8b6240, { roughness: 0.6 });
-      shelfBoard.position.set(-1.92, sy, -1.56);
-      stockG.add(shelfBoard);
-
-      for (let col = 0; col < 4; col++) {
-        const jx = -2.42 + col * 0.34;
+      const sy = 0.76 + row * 0.58;
+      const shelfBoard = buildBox(1.46, 0.06, 0.58, 0x8b6240, { roughness: 0.6 });
+      shelfBoard.position.set(-2.0, sy, -0.72);
+      invG.add(shelfBoard);
+      for (let col = 0; col < 3; col++) {
         const jar = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.1, 0.1, 0.28, 12),
+          new THREE.CylinderGeometry(0.1, 0.1, 0.26, 12),
           new THREE.MeshStandardMaterial({
-            color: jarColors[(row * 3 + col) % jarColors.length],
+            color: jarColors[(row * 2 + col) % jarColors.length],
             roughness: 0.4,
-            metalness: 0.05,
           })
         );
-        jar.position.set(jx, sy + 0.18, -1.48);
+        jar.position.set(-2.36 + col * 0.36, sy + 0.16, -0.66);
         jar.castShadow = true;
-        stockG.add(jar);
+        invG.add(jar);
       }
     }
 
-    // Milk chiller fridge beside shelf
-    const fridge = buildRoundedBox(0.86, 1.72, 0.72, 0xe2e8f0, {
+    // Milk chiller fridge
+    const fridge = buildBox(0.78, 1.56, 0.66, 0xe2e8f0, {
       roughness: 0.35,
       metalness: 0.22,
       emissive: 0xf59e0b,
       emissiveIntensity: 0,
       highlightable: true,
     });
-    fridge.position.set(-0.68, 0.94, -1.62);
-    stockG.add(fridge);
+    fridge.position.set(-0.92, 0.86, -1.56);
+    invG.add(fridge);
 
-    const fridgeDoor = buildRoundedBox(0.74, 1.38, 0.04, 0x93c5fd, {
+    const fridgeDoor = buildBox(0.66, 1.24, 0.04, 0x93c5fd, {
       roughness: 0.18,
-      metalness: 0.2,
       emissive: 0x38bdf8,
       emissiveIntensity: 0.18,
     });
-    fridgeDoor.position.set(-0.68, 0.98, -1.24);
-    stockG.add(fridgeDoor);
+    fridgeDoor.position.set(-0.92, 0.88, -1.21);
+    invG.add(fridgeDoor);
 
-    const fridgeLed = buildRoundedBox(0.24, 0.05, 0.04, 0x34d399, {
+    const fridgeLed = buildBox(0.22, 0.05, 0.04, 0x34d399, {
       emissive: 0x34d399,
       emissiveIntensity: 1.6,
     });
-    fridgeLed.position.set(-0.68, 1.72, -1.24);
-    stockG.add(fridgeLed);
+    fridgeLed.position.set(-0.92, 1.56, -1.21);
+    invG.add(fridgeLed);
 
-    tagStation(stockG, 'stock');
-
-    // --- Station 4: Espresso Machine & Barista (Dapur & Barista) ---
-    const kitG = stationGroups.kitchen;
-    const barTable = buildRoundedBox(1.85, 0.84, 0.78, 0x334155, {
-      roughness: 0.6,
-      emissive: 0xfb923c,
+    // Supplier invoice OCR desk in front-left
+    const desk = buildBox(1.38, 0.72, 1.0, 0x2f3b52, {
+      roughness: 0.65,
+      emissive: 0xf59e0b,
       emissiveIntensity: 0,
       highlightable: true,
     });
-    barTable.position.set(0.82, 0.5, -0.58);
-    kitG.add(barTable);
+    desk.position.set(-1.82, 0.44, 1.15);
+    invG.add(desk);
 
-    const barTop = buildRoundedBox(1.94, 0.09, 0.86, 0xdfd3c3, { roughness: 0.45 });
-    barTop.position.set(0.82, 0.96, -0.58);
-    kitG.add(barTop);
+    const deskTop = buildBox(1.48, 0.08, 1.1, 0xc9a982, { roughness: 0.55 });
+    deskTop.position.set(-1.82, 0.84, 1.15);
+    invG.add(deskTop);
 
-    // Espresso machine
-    const espressoBody = buildRoundedBox(0.78, 0.54, 0.46, 0x1e293b, {
-      roughness: 0.3,
-      metalness: 0.55,
-      emissive: 0xfb923c,
-      emissiveIntensity: 0,
+    const receipt = buildBox(0.54, 0.02, 0.7, 0xf8fafc, {
+      roughness: 0.9,
+      emissive: 0xfef3c7,
+      emissiveIntensity: 0.12,
       highlightable: true,
     });
-    espressoBody.position.set(0.82, 1.28, -0.62);
-    kitG.add(espressoBody);
+    receipt.position.set(-1.82, 0.9, 1.16);
+    receipt.rotation.y = 0.08;
+    invG.add(receipt);
 
-    const espressoAccent = buildRoundedBox(0.72, 0.08, 0.48, 0xf97316, {
-      emissive: 0xea580c,
-      emissiveIntensity: 0.35,
-      highlightable: true,
-    });
-    espressoAccent.position.set(0.82, 1.54, -0.62);
-    kitG.add(espressoAccent);
-
-    // Rising steam puffs
-    const steamPuffs: THREE.Mesh[] = [];
-    for (let si = 0; si < 3; si++) {
-      const puff = new THREE.Mesh(
-        new THREE.SphereGeometry(0.085, 10, 10),
-        new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          transparent: true,
-          opacity: 0.5,
-          roughness: 1,
-        })
-      );
-      puff.position.set(0.82 + (si - 1) * 0.08, 1.7 + si * 0.16, -0.55);
-      kitG.add(puff);
-      steamPuffs.push(puff);
+    for (let li = -0.2; li <= 0.2; li += 0.1) {
+      const line = buildBox(0.34, 0.01, 0.028, 0x64748b);
+      line.position.set(-1.82, 0.916, 1.16 + li);
+      line.rotation.y = 0.08;
+      invG.add(line);
     }
 
-    // Coffee cups
-    for (let ci = 0; ci < 2; ci++) {
-      const cup = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.075, 0.06, 0.14, 12),
-        new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.35 })
-      );
-      cup.position.set(0.18 + ci * 0.22, 1.08, -0.45);
-      cup.castShadow = true;
-      kitG.add(cup);
-    }
+    const phone = buildBox(0.3, 0.04, 0.48, 0x0f172a, { metalness: 0.5, roughness: 0.3 });
+    phone.position.set(-1.82, 1.44, 1.16);
+    phone.rotation.y = 0.08;
+    invG.add(phone);
 
-    // Stylized low-poly Barista character
-    const barista = new THREE.Group();
-    barista.position.set(0.25, 0.08, 0.28);
-
-    const torso = buildRoundedBox(0.42, 0.62, 0.26, 0x0f172a, { roughness: 0.7 });
-    torso.position.set(0, 0.86, 0);
-    barista.add(torso);
-
-    const apron = buildRoundedBox(0.36, 0.5, 0.05, 0xc2410c, { roughness: 0.75 });
-    apron.position.set(0, 0.78, 0.145);
-    barista.add(apron);
-
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.2, 16, 16),
-      new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 })
-    );
-    head.position.set(0, 1.38, 0);
-    head.castShadow = true;
-    barista.add(head);
-
-    const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.205, 0.205, 0.1, 16),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
-    );
-    cap.position.set(0, 1.52, 0);
-    barista.add(cap);
-
-    const legs = buildRoundedBox(0.34, 0.52, 0.22, 0x334155, { roughness: 0.8 });
-    legs.position.set(0, 0.3, 0);
-    barista.add(legs);
-
-    kitG.add(barista);
-    tagStation(kitG, 'kitchen');
-
-    // --- Station 5: Offline Sync Hub (Mode Offline-First) ---
-    const offG = stationGroups.offline;
-    const hubMount = buildRoundedBox(0.86, 0.5, 0.14, 0x1e293b, {
-      roughness: 0.4,
-      metalness: 0.45,
-      emissive: 0xa78bfa,
-      emissiveIntensity: 0.2,
-      highlightable: true,
-    });
-    hubMount.position.set(1.98, 1.98, -2.22);
-    offG.add(hubMount);
-
-    const hubLed = buildRoundedBox(0.56, 0.06, 0.04, 0x34d399, {
-      emissive: 0x34d399,
-      emissiveIntensity: 1.8,
-      highlightable: true,
-    });
-    hubLed.position.set(1.98, 2.02, -2.14);
-    offG.add(hubLed);
-
-    for (const ax of [-0.26, 0.26]) {
-      const antenna = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.02, 0.025, 0.34, 8),
-        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6 })
-      );
-      antenna.position.set(1.98 + ax, 2.38, -2.22);
-      offG.add(antenna);
-    }
-
-    const syncOrbit = new THREE.Mesh(
-      new THREE.TorusGeometry(0.54, 0.022, 10, 36),
+    const scanBar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.024, 0.035),
       new THREE.MeshStandardMaterial({
-        color: 0xa78bfa,
-        emissive: 0x8b5cf6,
+        color: 0xfbbf24,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 2.0,
+        transparent: true,
+        opacity: 0.92,
+      })
+    );
+    scanBar.position.set(-1.82, 0.95, 1.16);
+    scanBar.rotation.y = 0.08;
+    invG.add(scanBar);
+
+    tagStation(invG, 'inventory');
+
+    // --- 03: Studio Grafis SVG (layered vector poster frame floating on back-left wall) ---
+    const studioG = stationGroups.studio;
+    const easelBack = buildBox(1.42, 1.24, 0.09, 0x1e293b, {
+      roughness: 0.45,
+      metalness: 0.4,
+      emissive: 0x8b5cf6,
+      emissiveIntensity: 0.15,
+      highlightable: true,
+    });
+    easelBack.position.set(-1.75, 1.98, -2.22);
+    studioG.add(easelBack);
+
+    const svgLayerBase = buildBox(1.2, 0.96, 0.03, 0x312e81, {
+      emissive: 0x6366f1,
+      emissiveIntensity: 0.32,
+      highlightable: true,
+    });
+    svgLayerBase.position.set(-1.75, 1.98, -2.14);
+    studioG.add(svgLayerBase);
+
+    // Floating vector layers oscillating in Z-depth
+    const svgLayerMid = buildBox(0.86, 0.62, 0.025, 0xa78bfa, {
+      emissive: 0x8b5cf6,
+      emissiveIntensity: 0.65,
+      transparent: true,
+      opacity: 0.85,
+      highlightable: true,
+    });
+    svgLayerMid.position.set(-1.9, 1.95, -1.96);
+    studioG.add(svgLayerMid);
+
+    const svgLayerTop = buildBox(0.56, 0.24, 0.025, 0xf472b6, {
+      emissive: 0xec4899,
+      emissiveIntensity: 0.8,
+      transparent: true,
+      opacity: 0.9,
+      highlightable: true,
+    });
+    svgLayerTop.position.set(-1.56, 2.18, -1.8);
+    studioG.add(svgLayerTop);
+
+    const svgBadge = new THREE.Mesh(
+      new THREE.TorusGeometry(0.14, 0.03, 10, 24),
+      new THREE.MeshStandardMaterial({
+        color: 0xfde047,
+        emissive: 0xfacc15,
+        emissiveIntensity: 1.1,
+      })
+    );
+    svgBadge.position.set(-1.38, 1.72, -1.78);
+    studioG.add(svgBadge);
+
+    tagStation(studioG, 'studio');
+
+    // --- 04: Analitik & Laba (floating 3D bar chart console on back-right) ---
+    const analyticsG = stationGroups.analytics;
+    const pedestal = buildBox(1.58, 0.94, 0.92, 0x1e293b, {
+      roughness: 0.45,
+      metalness: 0.4,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.12,
+      highlightable: true,
+    });
+    pedestal.position.set(1.92, 0.55, -1.48);
+    analyticsG.add(pedestal);
+
+    const pedestalTop = buildBox(1.66, 0.07, 1.0, 0x38bdf8, {
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.45,
+      highlightable: true,
+    });
+    pedestalTop.position.set(1.92, 1.05, -1.48);
+    analyticsG.add(pedestalTop);
+
+    // 4 animated glowing 3D profit/revenue bars
+    const barSpecs = [
+      { x: 1.42, h: 0.48, color: 0x64748b, emissive: 0x38bdf8 },
+      { x: 1.76, h: 0.78, color: 0x38bdf8, emissive: 0x0ea5e9 },
+      { x: 2.1, h: 1.02, color: 0x34d399, emissive: 0x10b981 },
+      { x: 2.44, h: 1.32, color: 0x6ee7b7, emissive: 0x34d399 },
+    ];
+    const chartBars: Array<{ mesh: THREE.Mesh; baseH: number }> = [];
+    for (const spec of barSpecs) {
+      const bar = buildBox(0.22, spec.h, 0.22, spec.color, {
+        roughness: 0.25,
+        metalness: 0.2,
+        emissive: spec.emissive,
+        emissiveIntensity: 0.65,
+        highlightable: true,
+      });
+      bar.position.set(spec.x, 1.09 + spec.h / 2, -1.48);
+      analyticsG.add(bar);
+      chartBars.push({ mesh: bar, baseH: spec.h });
+    }
+
+    // Floating KPI ring beacon above chart
+    const trendRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.22, 0.024, 10, 28),
+      new THREE.MeshStandardMaterial({
+        color: 0x7dd3fc,
+        emissive: 0x38bdf8,
         emissiveIntensity: 1.25,
         transparent: true,
         opacity: 0.85,
       })
     );
-    syncOrbit.position.set(1.98, 1.98, -2.12);
-    offG.add(syncOrbit);
+    trendRing.position.set(2.44, 2.66, -1.48);
+    analyticsG.add(trendRing);
 
-    tagStation(offG, 'offline');
+    tagStation(analyticsG, 'analytics');
 
     // Raycaster & Pointer Drag Interaction
     const raycaster = new THREE.Raycaster();
@@ -850,7 +861,6 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
     renderer.domElement.addEventListener('pointerup', onPointerUp);
     renderer.domElement.addEventListener('pointerleave', onPointerLeave);
 
-    // ResizeObserver for crisp responsive sizing
     const ro = new ResizeObserver(() => {
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
@@ -860,7 +870,6 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
     });
     ro.observe(container);
 
-    // Animation loop
     let rafId = 0;
     const clock = new THREE.Clock();
 
@@ -873,7 +882,6 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
         goalCamRef.current.yaw += 0.0022;
       }
 
-      // Smooth damped camera lerp
       const ease = 0.08;
       curCam.yaw += (goalCamRef.current.yaw - curCam.yaw) * ease;
       curCam.pitch += (goalCamRef.current.pitch - curCam.pitch) * ease;
@@ -881,28 +889,40 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
       curCam.target.lerp(goalCamRef.current.target, ease);
       applyCamera();
 
-      // Micro-animations
+      // 01 POS voice wave pulse
       const wave1 = (elapsed * 0.85) % 1;
       voiceRing.scale.setScalar(0.7 + wave1 * 1.15);
       (voiceRing.material as THREE.MeshStandardMaterial).opacity = (1 - wave1) * 0.85;
-
       const wave2 = (elapsed * 0.85 + 0.5) % 1;
       voiceRing2.scale.setScalar(0.7 + wave2 * 1.15);
       (voiceRing2.material as THREE.MeshStandardMaterial).opacity = (1 - wave2) * 0.85;
 
-      scanBar.position.z = 1.22 + Math.sin(elapsed * 2.8) * 0.3;
+      // 02 Inventory OCR laser scan bar
+      scanBar.position.z = 1.16 + Math.sin(elapsed * 2.8) * 0.28;
 
+      // 03 Studio Grafis SVG layered float
+      svgLayerMid.position.z = -1.96 + Math.sin(elapsed * 1.4) * 0.07;
+      svgLayerTop.position.z = -1.78 + Math.sin(elapsed * 1.4 + 0.9) * 0.1;
+      svgBadge.rotation.y = elapsed * 1.1;
+
+      // 04 Analytics & Laba rising bars pulse
+      chartBars.forEach(({ mesh, baseH }, idx) => {
+        const scaleY = 0.88 + Math.sin(elapsed * 1.9 + idx * 0.7) * 0.14;
+        mesh.scale.y = scaleY;
+        mesh.position.y = 1.09 + (baseH * scaleY) / 2;
+      });
+      trendRing.rotation.y = elapsed * 1.25;
+      trendRing.rotation.x = Math.sin(elapsed * 0.8) * 0.3;
+
+      // Ambient cafe espresso steam & barista idle breathing
       steamPuffs.forEach((puff, idx) => {
         const phase = (elapsed * 0.55 + idx * 0.33) % 1;
-        puff.position.y = 1.68 + phase * 0.72;
-        puff.position.x = 0.82 + Math.sin(elapsed * 1.8 + idx) * 0.08;
+        puff.position.y = 1.62 + phase * 0.7;
+        puff.position.x = 0.45 + Math.sin(elapsed * 1.8 + idx) * 0.07;
         puff.scale.setScalar(0.65 + phase * 0.9);
-        (puff.material as THREE.MeshStandardMaterial).opacity = (1 - phase) * 0.45;
+        (puff.material as THREE.MeshStandardMaterial).opacity = (1 - phase) * 0.42;
       });
-
       barista.position.y = 0.08 + Math.sin(elapsed * 2.1) * 0.02;
-      syncOrbit.rotation.z = elapsed * 0.85;
-      syncOrbit.rotation.x = Math.sin(elapsed * 0.7) * 0.25;
 
       // Station hover/selected emissive highlight
       (Object.keys(stationGroups) as StationId[]).forEach((id) => {
@@ -964,10 +984,10 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
                 Tur Kedai 3D Interaktif
               </p>
               <h2 className="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">
-                Cara Kerja Laris di Satu Kedai F&amp;B
+                4 Modul Utama Laris dalam Satu Kedai 3D
               </h2>
               <p className="mt-1.5 max-w-2xl text-sm text-[#A9B5CC]">
-                Seret untuk memutar kedai 3D, atau klik objek dan tombol di bawah untuk meninjau alur Kasir Suara, Scan Nota AI OCR, Stok, Barista, hingga Offline-First.
+                Seret untuk memutar kedai 3D, atau klik objek dan tombol di bawah untuk meninjau 4 modul utama: Kasir POS Kilat, Stok &amp; SAK EMKM, Studio Grafis SVG, serta Analitik &amp; Laba.
               </p>
             </div>
           </MaskReveal>
@@ -981,12 +1001,13 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
                   key={station.id}
                   magneticStrength={6}
                   onClick={() => setSelectedId(active ? null : station.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     active
                       ? 'border-white/50 bg-white/15 text-white shadow-[0_6px_18px_rgba(255,255,255,0.1)]'
                       : 'border-white/14 bg-white/[0.04] text-[#CBD5E7] hover:bg-white/[0.1] hover:text-white'
                   }`}
                 >
+                  <span className="font-mono-num text-[10px] opacity-70">{station.code}</span>
                   <Icon className="h-3.5 w-3.5" />
                   {station.shortLabel}
                 </MagneticButton>
@@ -999,113 +1020,118 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
           style={{ y: stageY, scale: stageScale }}
           className="will-change-transform"
         >
-        <ScrollReveal delay={0.12}>
-        <SpotlightCard className="relative overflow-hidden rounded-[28px] border border-white/15 bg-[radial-gradient(circle_at_50%_35%,rgba(56,189,248,0.12)_0%,rgba(20,22,34,0.88)_58%,rgba(9,11,18,0.96)_100%)] shadow-[0_32px_80px_rgba(0,0,0,0.55)]">
-          {webglError ? (
-            <div className="flex h-[380px] sm:h-[460px] flex-col items-center justify-center px-6 text-center">
-              <Coffee className="h-10 w-10 text-[#9AA6C0]" />
-              <p className="mt-3 text-sm font-bold text-white">
-                Browser ini belum mendukung tampilan 3D WebGL
-              </p>
-              <p className="mt-1 max-w-md text-xs text-[#9AA6C0]">
-                Pilih salah satu tombol fitur di atas untuk melihat ringkasan setiap modul Laris.
-              </p>
-            </div>
-          ) : (
-            <div ref={mountRef} className="h-[380px] sm:h-[480px] w-full" />
-          )}
-
-          {/* Top overlay hint & camera controls */}
-          <div className="pointer-events-none absolute top-4 inset-x-4 flex items-center justify-between gap-2">
-            <span className="rounded-full border border-white/15 bg-[#0E101A]/75 px-3 py-1.5 text-[11px] font-medium text-[#CBD5E7] backdrop-blur-md">
-              Seret putar · Klik objek kedai
-            </span>
-            <div className="pointer-events-auto flex items-center gap-1.5">
-              <MagneticButton
-                magneticStrength={5}
-                onClick={() => setAutoRotate((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0E101A]/80 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-white/15 transition-colors cursor-pointer"
-              >
-                {autoRotate ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                {autoRotate ? 'Hemat' : 'Putar'}
-              </MagneticButton>
-              <MagneticButton
-                magneticStrength={5}
-                onClick={handleReset}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0E101A]/80 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-white/15 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Reset
-              </MagneticButton>
-            </div>
-          </div>
-
-          {/* Floating 3D hover tooltip */}
-          {hovered && hoveredStation && !selectedStation && (
-            <div
-              className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-full border border-white/25 bg-[#0E101A]/90 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur-md whitespace-nowrap"
-              style={{
-                left: Math.min(Math.max(hovered.x, 80), 820),
-                top: Math.max(hovered.y - 14, 52),
-              }}
-            >
-              <span
-                className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle"
-                style={{ backgroundColor: hoveredStation.accent }}
-              />
-              {hoveredStation.label}
-            </div>
-          )}
-
-          {/* Selected station detail card */}
-          {selectedStation && (
-            <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-sm rounded-2xl border border-white/20 bg-[#0E101A]/88 p-4 shadow-2xl backdrop-blur-xl">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-[#0E101A]"
-                    style={{ backgroundColor: selectedStation.accent }}
-                  >
-                    <selectedStation.icon className="h-4 w-4" />
-                  </span>
-                  <h3 className="text-sm font-bold text-white">{selectedStation.label}</h3>
+          <ScrollReveal delay={0.12}>
+            <SpotlightCard className="relative overflow-hidden rounded-[28px] border border-white/15 bg-[radial-gradient(circle_at_50%_35%,rgba(56,189,248,0.12)_0%,rgba(20,22,34,0.88)_58%,rgba(9,11,18,0.96)_100%)] shadow-[0_32px_80px_rgba(0,0,0,0.55)]">
+              {webglError ? (
+                <div className="flex h-[380px] sm:h-[460px] flex-col items-center justify-center px-6 text-center">
+                  <Coffee className="h-10 w-10 text-[#9AA6C0]" />
+                  <p className="mt-3 text-sm font-bold text-white">
+                    Browser ini belum mendukung tampilan 3D WebGL
+                  </p>
+                  <p className="mt-1 max-w-md text-xs text-[#9AA6C0]">
+                    Pilih salah satu tombol modul di atas untuk melihat ringkasan setiap fitur Laris.
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedId(null)}
-                  aria-label="Tutup info stasiun"
-                  className="rounded-lg p-1 text-[#9AA6C0] hover:bg-white/10 hover:text-white cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <p className="mt-2.5 text-xs leading-relaxed text-[#CBD5E7]">
-                {selectedStation.description}
-              </p>
-              <div className="mt-3">
-                {selectedStation.ctaHref ? (
-                  <a
-                    href={selectedStation.ctaHref}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#0E101A] hover:bg-[#E2E8F0] transition-colors"
-                  >
-                    {selectedStation.ctaLabel}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
-                ) : (
+              ) : (
+                <div ref={mountRef} className="h-[380px] sm:h-[480px] w-full" />
+              )}
+
+              {/* Top overlay hint & camera controls */}
+              <div className="pointer-events-none absolute top-4 inset-x-4 flex items-center justify-between gap-2">
+                <span className="rounded-full border border-white/15 bg-[#0E101A]/75 px-3 py-1.5 text-[11px] font-medium text-[#CBD5E7] backdrop-blur-md">
+                  Seret putar · Klik objek modul
+                </span>
+                <div className="pointer-events-auto flex items-center gap-1.5">
                   <MagneticButton
-                    magneticStrength={6}
-                    onClick={onSignIn}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#0E101A] hover:bg-[#E2E8F0] transition-colors cursor-pointer"
+                    magneticStrength={5}
+                    onClick={() => setAutoRotate((v) => !v)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0E101A]/80 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-white/15 transition-colors cursor-pointer"
                   >
-                    {selectedStation.ctaLabel}
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    {autoRotate ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                    {autoRotate ? 'Hemat' : 'Putar'}
                   </MagneticButton>
-                )}
+                  <MagneticButton
+                    magneticStrength={5}
+                    onClick={handleReset}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0E101A]/80 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-white/15 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Reset
+                  </MagneticButton>
+                </div>
               </div>
-            </div>
-          )}
-        </SpotlightCard>
-        </ScrollReveal>
+
+              {/* Floating 3D hover tooltip */}
+              {hovered && hoveredStation && !selectedStation && (
+                <div
+                  className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-full border border-white/25 bg-[#0E101A]/90 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur-md whitespace-nowrap"
+                  style={{
+                    left: Math.min(Math.max(hovered.x, 80), 820),
+                    top: Math.max(hovered.y - 14, 52),
+                  }}
+                >
+                  <span
+                    className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle"
+                    style={{ backgroundColor: hoveredStation.accent }}
+                  />
+                  {hoveredStation.code} · {hoveredStation.label}
+                </div>
+              )}
+
+              {/* Selected station detail card */}
+              {selectedStation && (
+                <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-sm rounded-2xl border border-white/20 bg-[#0E101A]/88 p-4 shadow-2xl backdrop-blur-xl">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-[#0E101A]"
+                        style={{ backgroundColor: selectedStation.accent }}
+                      >
+                        <selectedStation.icon className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p className="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#9AA6C0]">
+                          Modul {selectedStation.code}
+                        </p>
+                        <h3 className="text-sm font-bold text-white">{selectedStation.label}</h3>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(null)}
+                      aria-label="Tutup info modul"
+                      className="rounded-lg p-1 text-[#9AA6C0] hover:bg-white/10 hover:text-white cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <p className="mt-2.5 text-xs leading-relaxed text-[#CBD5E7]">
+                    {selectedStation.description}
+                  </p>
+                  <div className="mt-3">
+                    {selectedStation.ctaHref ? (
+                      <a
+                        href={selectedStation.ctaHref}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#0E101A] hover:bg-[#E2E8F0] transition-colors"
+                      >
+                        {selectedStation.ctaLabel}
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </a>
+                    ) : (
+                      <MagneticButton
+                        magneticStrength={6}
+                        onClick={onSignIn}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#0E101A] hover:bg-[#E2E8F0] transition-colors cursor-pointer"
+                      >
+                        {selectedStation.ctaLabel}
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </MagneticButton>
+                    )}
+                  </div>
+                </div>
+              )}
+            </SpotlightCard>
+          </ScrollReveal>
         </motion.div>
       </div>
     </section>
