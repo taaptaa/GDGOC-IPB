@@ -1,9 +1,17 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { Cloud, CloudOff, RotateCcw, ShoppingBag, Sparkles, Wifi, WifiOff } from 'lucide-react';
 import { buildSeedMenus } from '../lib/demoData';
 import { formatRp } from '../lib/format';
 import type { NaturalPosParseResult } from '../lib/posNaturalParser';
 import type { PosPaymentMethod } from '../types';
+import {
+  MagneticButton,
+  MaskReveal,
+  ScrollReveal,
+  SpotlightCard,
+  TiltButton,
+} from './MotionPrimitives';
 import { speakIndonesian, VoicePosBar } from './VoicePosBar';
 
 interface SandboxCartRow {
@@ -22,8 +30,16 @@ interface SandboxReceipt {
 }
 
 export function VoicePosSandbox({ onSignIn }: { onSignIn: () => void }) {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const demoMenus = useMemo(() => buildSeedMenus(), []);
   const menuById = useMemo(() => new Map(demoMenus.map((m) => [m.id, m])), [demoMenus]);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const leftY = useTransform(scrollYProgress, [0, 1], [22, -18]);
+  const rightY = useTransform(scrollYProgress, [0, 1], [42, -26]);
 
   const [cart, setCart] = useState<SandboxCartRow[]>([]);
   const [cashReceived, setCashReceived] = useState<number>(0);
@@ -89,28 +105,31 @@ export function VoicePosSandbox({ onSignIn }: { onSignIn: () => void }) {
   return (
     <section
       id="sandbox"
-      className="relative px-5 py-20 sm:px-8 sm:py-24"
+      ref={sectionRef}
+      className="relative overflow-hidden px-5 py-20 sm:px-8 sm:py-24"
       style={{
         background: 'linear-gradient(180deg, #141622 0%, #0E101A 55%, #141622 100%)',
       }}
     >
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#9AA6C0]">
-              <Sparkles className="h-3.5 w-3.5" />
-              Coba Langsung Tanpa Login
-            </p>
-            <h2 className="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">
-              Sandbox Kasir Suara &amp; Mode Offline-First
-            </h2>
-            <p className="mt-1.5 max-w-2xl text-sm text-[#A9B5CC]">
-              Uji pencatatan pesanan bahasa sehari-hari, koreksi pembatalan, validasi nominal kurang bayar, hingga antrean transaksi saat sinyal terputus.
-            </p>
-          </div>
+          <MaskReveal duration={0.7}>
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#9AA6C0]">
+                <Sparkles className="h-3.5 w-3.5" />
+                Coba Langsung Tanpa Login
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">
+                Sandbox Kasir Suara &amp; Mode Offline-First
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-sm text-[#A9B5CC]">
+                Uji pencatatan pesanan bahasa sehari-hari, koreksi pembatalan, validasi nominal kurang bayar, hingga antrean transaksi saat sinyal terputus.
+              </p>
+            </div>
+          </MaskReveal>
 
-          <button
-            type="button"
+          <MagneticButton
+            magneticStrength={7}
             onClick={handleToggleNetwork}
             className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold cursor-pointer transition-colors ${
               simulatedOnline
@@ -120,11 +139,12 @@ export function VoicePosSandbox({ onSignIn }: { onSignIn: () => void }) {
           >
             {simulatedOnline ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
             Simulasi Sinyal: {simulatedOnline ? 'Online (Cloud)' : 'Offline (Lokal HP)'}
-          </button>
+          </MagneticButton>
         </div>
 
         <div className="grid gap-5 lg:grid-cols-[1.25fr_0.95fr] items-start">
-          <div className="space-y-4">
+          <motion.div style={{ y: leftY }} className="space-y-4 will-change-transform">
+            <ScrollReveal delay={0.08} className="space-y-4">
             <VoicePosBar
               menus={demoMenus}
               preferLocalOnly={!simulatedOnline}
@@ -148,9 +168,9 @@ export function VoicePosSandbox({ onSignIn }: { onSignIn: () => void }) {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {demoMenus.map((m) => (
-                <button
+                <TiltButton
                   key={m.id}
-                  type="button"
+                  maxTilt={6.5}
                   onClick={() =>
                     handleApplyParsed({
                       source: 'RULE_FALLBACK',
@@ -160,16 +180,19 @@ export function VoicePosSandbox({ onSignIn }: { onSignIn: () => void }) {
                       summary: `+1 ${m.name}`,
                     })
                   }
-                  className="surface p-3 text-left hover:bg-white/[0.08] transition-colors cursor-pointer"
+                  className="surface p-3 text-left hover:border-white/28 transition-colors cursor-pointer"
                 >
                   <p className="truncate text-xs font-bold text-white">{m.name}</p>
                   <p className="mt-1 font-mono-num text-xs text-[#9AA6C0]">{formatRp(m.price)}</p>
-                </button>
+                </TiltButton>
               ))}
             </div>
-          </div>
+            </ScrollReveal>
+          </motion.div>
 
-          <div className="surface p-5 space-y-4 border border-white/15">
+          <motion.div style={{ y: rightY }} className="will-change-transform">
+          <ScrollReveal delay={0.14}>
+          <SpotlightCard className="surface p-5 space-y-4 border border-white/15">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
                 <ShoppingBag className="h-4 w-4 text-[#EEF3FA]" />
@@ -234,21 +257,21 @@ export function VoicePosSandbox({ onSignIn }: { onSignIn: () => void }) {
             </div>
 
             <div className="flex gap-2">
-              <button
-                type="button"
+              <MagneticButton
+                magneticStrength={7}
                 disabled={cart.length === 0 || isUnderpaid}
                 onClick={handleRecordDemoSale}
                 className="btn-coral flex-1 rounded-xl py-2.5 text-xs font-bold cursor-pointer disabled:opacity-45"
               >
                 Simpan Transaksi Demo
-              </button>
-              <button
-                type="button"
+              </MagneticButton>
+              <MagneticButton
+                magneticStrength={6}
                 onClick={onSignIn}
                 className="btn-glass rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white cursor-pointer whitespace-nowrap"
               >
                 Masuk Penuh
-              </button>
+              </MagneticButton>
             </div>
 
             {receipts.length > 0 && (
@@ -271,7 +294,9 @@ export function VoicePosSandbox({ onSignIn }: { onSignIn: () => void }) {
                 ))}
               </div>
             )}
-          </div>
+          </SpotlightCard>
+          </ScrollReveal>
+          </motion.div>
         </div>
       </div>
     </section>

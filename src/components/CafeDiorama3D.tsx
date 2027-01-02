@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import * as THREE from 'three';
 import {
   ArrowRight,
@@ -12,6 +13,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { MagneticButton, MaskReveal, ScrollReveal, SpotlightCard } from './MotionPrimitives';
 
 type StationId = 'pos' | 'ocr' | 'stock' | 'kitchen' | 'offline';
 
@@ -157,8 +159,17 @@ function buildRoundedBox(
 }
 
 export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [selectedId, setSelectedId] = useState<StationId | null>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const stageY = useTransform(scrollYProgress, [0, 1], [28, -24]);
+  const stageScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.975, 1, 0.985]);
+  const glowY = useTransform(scrollYProgress, [0, 1], [-36, 36]);
   const [hovered, setHovered] = useState<{
     id: StationId;
     x: number;
@@ -933,34 +944,42 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
   return (
     <section
       id="diorama"
-      className="relative px-5 py-20 sm:px-8 sm:py-24"
+      ref={sectionRef}
+      className="relative overflow-hidden px-5 py-20 sm:px-8 sm:py-24"
       style={{
         background: 'linear-gradient(180deg, #141622 0%, #0E101A 55%, #141622 100%)',
       }}
     >
-      <div className="mx-auto max-w-6xl space-y-5">
+      <motion.div
+        style={{ y: glowY }}
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-20 left-1/2 h-[360px] w-[720px] -translate-x-1/2 rounded-full bg-[#38BDF8]/10 blur-[120px] will-change-transform"
+      />
+      <div className="relative z-10 mx-auto max-w-6xl space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#9AA6C0]">
-              <Coffee className="h-3.5 w-3.5" />
-              Tur Kedai 3D Interaktif
-            </p>
-            <h2 className="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">
-              Cara Kerja Laris di Satu Kedai F&amp;B
-            </h2>
-            <p className="mt-1.5 max-w-2xl text-sm text-[#A9B5CC]">
-              Seret untuk memutar kedai 3D, atau klik objek dan tombol di bawah untuk meninjau alur Kasir Suara, Scan Nota AI OCR, Stok, Barista, hingga Offline-First.
-            </p>
-          </div>
+          <MaskReveal duration={0.7}>
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#9AA6C0]">
+                <Coffee className="h-3.5 w-3.5" />
+                Tur Kedai 3D Interaktif
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">
+                Cara Kerja Laris di Satu Kedai F&amp;B
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-sm text-[#A9B5CC]">
+                Seret untuk memutar kedai 3D, atau klik objek dan tombol di bawah untuk meninjau alur Kasir Suara, Scan Nota AI OCR, Stok, Barista, hingga Offline-First.
+              </p>
+            </div>
+          </MaskReveal>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <ScrollReveal delay={0.08} className="flex flex-wrap items-center gap-2">
             {STATIONS.map((station) => {
               const Icon = station.icon;
               const active = selectedId === station.id;
               return (
-                <button
+                <MagneticButton
                   key={station.id}
-                  type="button"
+                  magneticStrength={6}
                   onClick={() => setSelectedId(active ? null : station.id)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     active
@@ -970,13 +989,18 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {station.shortLabel}
-                </button>
+                </MagneticButton>
               );
             })}
-          </div>
+          </ScrollReveal>
         </div>
 
-        <div className="relative overflow-hidden rounded-[28px] border border-white/15 bg-[radial-gradient(circle_at_50%_35%,rgba(56,189,248,0.12)_0%,rgba(20,22,34,0.88)_58%,rgba(9,11,18,0.96)_100%)] shadow-[0_32px_80px_rgba(0,0,0,0.55)]">
+        <motion.div
+          style={{ y: stageY, scale: stageScale }}
+          className="will-change-transform"
+        >
+        <ScrollReveal delay={0.12}>
+        <SpotlightCard className="relative overflow-hidden rounded-[28px] border border-white/15 bg-[radial-gradient(circle_at_50%_35%,rgba(56,189,248,0.12)_0%,rgba(20,22,34,0.88)_58%,rgba(9,11,18,0.96)_100%)] shadow-[0_32px_80px_rgba(0,0,0,0.55)]">
           {webglError ? (
             <div className="flex h-[380px] sm:h-[460px] flex-col items-center justify-center px-6 text-center">
               <Coffee className="h-10 w-10 text-[#9AA6C0]" />
@@ -997,22 +1021,22 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
               Seret putar · Klik objek kedai
             </span>
             <div className="pointer-events-auto flex items-center gap-1.5">
-              <button
-                type="button"
+              <MagneticButton
+                magneticStrength={5}
                 onClick={() => setAutoRotate((v) => !v)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0E101A]/80 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-white/15 transition-colors cursor-pointer"
               >
                 {autoRotate ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
                 {autoRotate ? 'Hemat' : 'Putar'}
-              </button>
-              <button
-                type="button"
+              </MagneticButton>
+              <MagneticButton
+                magneticStrength={5}
                 onClick={handleReset}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0E101A]/80 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-white/15 transition-colors cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" />
                 Reset
-              </button>
+              </MagneticButton>
             </div>
           </div>
 
@@ -1068,19 +1092,21 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
                     <ArrowRight className="h-3.5 w-3.5" />
                   </a>
                 ) : (
-                  <button
-                    type="button"
+                  <MagneticButton
+                    magneticStrength={6}
                     onClick={onSignIn}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#0E101A] hover:bg-[#E2E8F0] transition-colors cursor-pointer"
                   >
                     {selectedStation.ctaLabel}
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  </MagneticButton>
                 )}
               </div>
             </div>
           )}
-        </div>
+        </SpotlightCard>
+        </ScrollReveal>
+        </motion.div>
       </div>
     </section>
   );

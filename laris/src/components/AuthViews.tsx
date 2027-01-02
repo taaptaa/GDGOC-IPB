@@ -1,4 +1,4 @@
-import React, { Suspense, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useScroll, useSpring, useTransform, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
@@ -16,6 +16,7 @@ import { slugifyId } from '../lib/format';
 import {
   AnimatedNumber,
   AtmosphericBackdrop,
+  MagneticButton,
   MaskReveal,
   ScrollReveal,
   SPRING_SNAPPY,
@@ -268,12 +269,19 @@ export function LandingView({
   error: string;
 }) {
   const heroRef = useRef<HTMLDivElement>(null);
+  const ceritaRef = useRef<HTMLElement>(null);
   const modulRef = useRef<HTMLElement>(null);
   const ekoRef = useRef<HTMLElement>(null);
 
+  const { scrollY, scrollYProgress: pageProgress } = useScroll();
+  const smoothPageProgress = useSpring(pageProgress, { stiffness: 160, damping: 28, mass: 0.4 });
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
+  });
+  const { scrollYProgress: ceritaProgress } = useScroll({
+    target: ceritaRef,
+    offset: ['start end', 'end start'],
   });
   const { scrollYProgress: modulProgress } = useScroll({
     target: modulRef,
@@ -291,6 +299,9 @@ export function LandingView({
   const titleOpacity = useTransform(scrollYProgress, [0, 0.72], [1, 0]);
   const titleScale = useTransform(scrollYProgress, [0, 1], [1, 0.88]);
 
+  const ceritaTextY = useTransform(ceritaProgress, [0, 1], [34, -28]);
+  const ceritaGlowY = useTransform(ceritaProgress, [0, 1], [-30, 40]);
+
   const stageY = useTransform(modulProgress, [0, 1], [32, -28]);
   const ekoBgY = useTransform(ekoProgress, [0, 1], ['-9%', '12%']);
   const ekoBgScale = useTransform(ekoProgress, [0, 1], [1.09, 1.0]);
@@ -298,7 +309,37 @@ export function LandingView({
 
   const [activeIdx, setActiveIdx] = useState(1);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('cerita');
   const totalCards = SHOWCASE_CARDS.length;
+
+  useEffect(() => {
+    return scrollY.on('change', (latest) => {
+      setIsScrolled(latest > 48);
+    });
+  }, [scrollY]);
+
+  useEffect(() => {
+    const ids = LANDING_NAV.map((n) => n.id);
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-25% 0px -45% 0px', threshold: [0.1, 0.25, 0.5] }
+    );
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   const goPrev = () => setActiveIdx((i) => (i - 1 + totalCards) % totalCards);
   const goNext = () => setActiveIdx((i) => (i + 1) % totalCards);
@@ -314,31 +355,45 @@ export function LandingView({
     <div className="min-h-screen text-white overflow-x-clip">
       <AtmosphericBackdrop />
 
-      {/* Centered Floating Pill Liquid Glass Navigation Bar */}
+      {/* Centered Floating Pill Liquid Glass Navigation Bar with Scroll-Spy & Progress */}
       <header className="fixed top-4 inset-x-0 z-40 px-4 pointer-events-none">
         <motion.div
           initial={{ opacity: 0, y: -16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-auto mx-auto flex max-w-4xl items-center justify-between gap-4 rounded-full floating-pill px-4 py-2 sm:px-5"
+          className={`pointer-events-auto relative mx-auto flex items-center justify-between gap-4 overflow-hidden rounded-full floating-pill ${
+            isScrolled
+              ? 'max-w-3xl floating-pill-scrolled px-3.5 py-1.5 sm:px-4'
+              : 'max-w-4xl px-4 py-2 sm:px-5'
+          }`}
         >
           <a href="#top" className="whitespace-nowrap shrink-0 pl-1">
             <LarisLogo size="sm" />
           </a>
           <nav
             onMouseLeave={() => setHoveredNav(null)}
-            className="hidden md:flex items-center gap-1 rounded-full bg-white/[0.04] p-1 border border-white/10"
+            className="hidden md:flex items-center gap-0.5 rounded-full bg-white/[0.04] p-1 border border-white/10"
           >
             {LANDING_NAV.map((item) => {
               const isHov = hoveredNav === item.id;
+              const isActive = activeSection === item.id;
               return (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
                   onMouseEnter={() => setHoveredNav(item.id)}
-                  className="relative px-4 py-1.5 text-xs font-semibold text-white/85 hover:text-white transition-colors whitespace-nowrap shrink-0"
+                  className={`relative px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    isActive ? 'text-[#141622]' : 'text-white/80 hover:text-white'
+                  }`}
                 >
-                  {isHov && (
+                  {isActive && (
+                    <motion.span
+                      layoutId="landing-nav-active-pill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 -z-10 rounded-full bg-gradient-to-b from-white/95 to-[#CBD5E7]/90 shadow-[0_4px_14px_rgba(238,243,250,0.28)]"
+                    />
+                  )}
+                  {!isActive && isHov && (
                     <motion.span
                       layoutId="landing-nav-hover-pill"
                       transition={SPRING_SNAPPY}
@@ -350,13 +405,19 @@ export function LandingView({
               );
             })}
           </nav>
-          <SpringButton
+          <MagneticButton
             disabled={loading}
+            magneticStrength={7}
             onClick={onGoogleSignIn}
             className="inline-flex items-center gap-2 rounded-full btn-coral px-5 py-2 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
           >
             {loading ? 'Menghubungkan…' : 'Masuk'}
-          </SpringButton>
+          </MagneticButton>
+          <motion.span
+            style={{ scaleX: smoothPageProgress }}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 bottom-0 h-[2px] origin-left rounded-full bg-gradient-to-r from-[#38BDF8] via-[#EEF3FA] to-[#34D399] opacity-80"
+          />
         </motion.div>
       </header>
 
@@ -397,13 +458,14 @@ export function LandingView({
           </MaskReveal>
           <MaskReveal trigger="mount" duration={0.7} delay={0.3}>
             <div className="mt-7 flex flex-col items-center gap-3">
-              <SpringButton
+              <MagneticButton
                 disabled={loading}
+                magneticStrength={9}
                 onClick={onGoogleSignIn}
                 className="rounded-lg btn-coral px-8 py-3.5 text-sm font-extrabold uppercase tracking-wider cursor-pointer disabled:opacity-60 whitespace-nowrap"
               >
                 {loading ? 'Membuka Google…' : 'Mulai Sekarang'}
-              </SpringButton>
+              </MagneticButton>
               {error && (
                 <p className="max-w-md rounded-xl border border-[#FB7185]/40 bg-[#141622]/90 px-4 py-2 text-xs text-[#FECDD3] backdrop-blur-md">
                   {error}
@@ -424,15 +486,24 @@ export function LandingView({
         </motion.a>
       </section>
 
-      {/* Scene 2: Bold Centered Story Manifesto in the Depths */}
+      {/* Scene 2: Bold Centered Story Manifesto in the Depths with Parallax */}
       <section
         id="cerita"
-        className="relative px-6 py-24 sm:py-32"
+        ref={ceritaRef}
+        className="relative overflow-hidden px-6 py-24 sm:py-32"
         style={{
           background: 'linear-gradient(180deg, #0B0C14 0%, #141622 100%)',
         }}
       >
-        <div className="mx-auto max-w-4xl text-center">
+        <motion.div
+          style={{ y: ceritaGlowY }}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 -z-0 h-[320px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#38BDF8]/10 blur-[110px] will-change-transform"
+        />
+        <motion.div
+          style={{ y: ceritaTextY }}
+          className="relative z-10 mx-auto max-w-4xl text-center will-change-transform"
+        >
           <MaskReveal duration={0.6}>
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#8290AC]">
               Visi Laris
@@ -453,7 +524,7 @@ export function LandingView({
               <ChevronDown className="h-3.5 w-3.5" />
             </a>
           </MaskReveal>
-        </div>
+        </motion.div>
       </section>
 
       {/* Interactive 3D Isometric Cafe Diorama (Three.js, lazy-loaded) */}
@@ -587,14 +658,15 @@ export function LandingView({
           </MaskReveal>
           <MaskReveal duration={0.68} delay={0.22}>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-              <SpringButton
+              <MagneticButton
                 disabled={loading}
+                magneticStrength={9}
                 onClick={onGoogleSignIn}
                 className="inline-flex items-center gap-2 rounded-full btn-coral px-6 py-3 text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
               >
                 Masuk dengan Google
                 <ArrowRight className="h-4 w-4" />
-              </SpringButton>
+              </MagneticButton>
               <a
                 href="#modul"
                 className="btn-glass inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white whitespace-nowrap"

@@ -60,10 +60,10 @@ export function AtmosphericBackdrop() {
   const { scrollY } = useScroll();
   const smoothScroll = useSpring(scrollY, { stiffness: 120, damping: 28, mass: 0.5 });
 
-  // Multi-layer subtle scroll parallax depth across every page
-  const orb1Y = useTransform(smoothScroll, [0, 1400], [0, -78]);
-  const orb2Y = useTransform(smoothScroll, [0, 1400], [0, 96]);
-  const orb3Y = useTransform(smoothScroll, [0, 1400], [0, -118]);
+  // Multi-layer deep scroll parallax across the entire landing page
+  const orb1Y = useTransform(smoothScroll, [0, 3600], [0, -180]);
+  const orb2Y = useTransform(smoothScroll, [0, 3600], [0, 220]);
+  const orb3Y = useTransform(smoothScroll, [0, 3600], [0, -240]);
 
   return (
     <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none no-print" aria-hidden="true">
@@ -273,7 +273,7 @@ export function SpringButton({
   type = 'button',
   onClick,
   ariaLabel,
-  magneticStrength = 5,
+  magneticStrength = 7,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -286,8 +286,8 @@ export function SpringButton({
   const ref = useRef<HTMLButtonElement>(null);
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
-  const x = useSpring(rawX, { stiffness: 260, damping: 20, mass: 0.55 });
-  const y = useSpring(rawY, { stiffness: 260, damping: 20, mass: 0.55 });
+  const x = useSpring(rawX, { stiffness: 240, damping: 18, mass: 0.5 });
+  const y = useSpring(rawY, { stiffness: 240, damping: 18, mass: 0.5 });
 
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (disabled || magneticStrength <= 0 || !canUseFinePointer()) return;
