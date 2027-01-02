@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Mic, MicOff, Send, Sparkles, Volume2 } from 'lucide-react';
+import { Loader2, Mic, MicOff, Send, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { MenuItem } from '../types';
 import { parsePosUtteranceSmart } from '../lib/aiClients';
 import type { NaturalPosParseResult } from '../lib/posNaturalParser';
@@ -26,17 +26,31 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
-export function speakIndonesian(text: string): boolean {
+export function speakIndonesian(text: string, onEnd?: () => void): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'id-ID';
     utter.rate = 1.02;
+    if (onEnd) {
+      utter.onend = onEnd;
+      utter.onerror = onEnd;
+    }
     window.speechSynthesis.speak(utter);
     return true;
   } catch {
+    onEnd?.();
     return false;
+  }
+}
+
+export function stopSpeakingIndonesian(): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    // ignore
   }
 }
 
@@ -59,18 +73,42 @@ export function VoicePosBar({
 }) {
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [lastResult, setLastResult] = useState<NaturalPosParseResult | null>(null);
   const [speechError, setSpeechError] = useState('');
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
 
   const speechSupported = Boolean(getSpeechRecognitionCtor());
+  const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   useEffect(() => {
     return () => {
       recognitionRef.current?.stop();
+      stopSpeakingIndonesian();
     };
   }, []);
+
+  const handleToggleSpeak = () => {
+    if (!onSpeakTotal) return;
+    if (speaking) {
+      stopSpeakingIndonesian();
+      setSpeaking(false);
+      return;
+    }
+    if (!ttsSupported) {
+      setSpeechError('Browser ini belum mendukung pembaca suara (Text-to-Speech).');
+      return;
+    }
+    setSpeechError('');
+    setSpeaking(true);
+    onSpeakTotal();
+    window.setTimeout(() => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && !window.speechSynthesis.speaking) {
+        setSpeaking(false);
+      }
+    }, 600);
+  };
 
   const runParse = async (utterance: string) => {
     const trimmed = utterance.trim();
@@ -155,11 +193,14 @@ export function VoicePosBar({
           {onSpeakTotal && (
             <button
               type="button"
-              onClick={onSpeakTotal}
-              className="btn-glass inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
+              onClick={handleToggleSpeak}
+              title={speaking ? 'Hentikan pembacaan suara' : 'Bacakan ringkasan pesanan (id-ID)'}
+              className={`btn-glass inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                speaking ? 'text-[#FBBF24] border-[#FBBF24]/40' : 'text-white'
+              }`}
             >
-              <Volume2 className="h-3.5 w-3.5" />
-              Bacakan
+              {speaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+              {speaking ? 'Berhenti' : 'Bacakan'}
             </button>
           )}
         </div>

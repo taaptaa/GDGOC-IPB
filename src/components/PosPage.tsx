@@ -369,7 +369,7 @@ export function PosPage({
                       </h3>
                     </div>
                     <p className="mt-2 font-mono-num text-sm font-bold text-[var(--ink)]">
-                      <AnimatedNumber value={menu.price} formatter={formatRp} duration={600} />
+                      <AnimatedNumber value={menu.price} formatter={formatRp} duration={400} startFromZero={false} />
                     </p>
                   </div>
                 </TiltButton>

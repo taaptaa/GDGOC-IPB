@@ -138,15 +138,43 @@ function buildMenuAliases(menu: MenuItem): string[] {
   const tokens = norm.split(' ').filter((t) => t.length >= 3);
   const aliases = new Set<string>([norm]);
 
-  if (norm.includes('kopi susu')) aliases.add('kopi susu');
-  if (norm.includes('aren')) aliases.add('kopi aren');
-  if (norm.includes('americano')) aliases.add('americano');
-  if (norm.includes('latte')) aliases.add('latte');
+  if (norm.includes('kopi susu')) {
+    aliases.add('kopi susu');
+    aliases.add('es kopi susu');
+    aliases.add('es kopi');
+    aliases.add('es kopsus');
+    aliases.add('kopsus');
+  }
+  if (norm.includes('aren')) {
+    aliases.add('kopi aren');
+    aliases.add('kopsus aren');
+    aliases.add('es kopi aren');
+  }
+  if (norm.includes('americano')) {
+    aliases.add('americano');
+    aliases.add('amano');
+    aliases.add('kopi hitam');
+    aliases.add('kopi item');
+  }
+  if (norm.includes('latte')) {
+    aliases.add('latte');
+    aliases.add('cafe latte');
+    aliases.add('caffe latte');
+    aliases.add('kopi latte');
+  }
   if (norm.includes('cokelat') || norm.includes('coklat')) {
     aliases.add('cokelat');
     aliases.add('coklat');
+    aliases.add('es cokelat');
+    aliases.add('es coklat');
+    aliases.add('choco');
   }
-  if (norm.includes('roti')) aliases.add('roti');
+  if (norm.includes('roti') && !norm.includes('paket')) {
+    aliases.add('roti panggang');
+    aliases.add('roti bakar');
+    aliases.add('roti');
+    aliases.add('toast');
+  }
   if (norm.includes('paket')) aliases.add('paket');
 
   if (tokens.length >= 2) {
