@@ -872,10 +872,19 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
 
     let rafId = 0;
     const clock = new THREE.Clock();
+    let inViewport = true;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        inViewport = Boolean(entries[0]?.isIntersecting);
+      },
+      { rootMargin: '120px' }
+    );
+    if (sectionRef.current) io.observe(sectionRef.current);
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
-      if (document.hidden) return;
+      if (document.hidden || !inViewport) return;
       const elapsed = clock.getElapsedTime();
 
       if (autoRotateRef.current && !isDragging && !selectedRef.current) {
@@ -936,6 +945,7 @@ export default function CafeDiorama3D({ onSignIn }: { onSignIn: () => void }) {
 
     return () => {
       cancelAnimationFrame(rafId);
+      io.disconnect();
       ro.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);

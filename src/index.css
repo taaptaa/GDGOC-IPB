@@ -81,7 +81,6 @@ body {
     radial-gradient(circle at 48% 88%, rgba(203, 213, 225, 0.32), transparent 46%),
     radial-gradient(circle at 72% 68%, rgba(148, 163, 184, 0.16), transparent 40%),
     linear-gradient(180deg, #F6F8FC 0%, #EEF2F8 46%, #E5ECF5 100%);
-  background-attachment: fixed;
   color: var(--ink);
   overflow-x: clip;
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -94,7 +93,6 @@ body {
     radial-gradient(circle at 48% 88%, rgba(238, 243, 250, 0.11), transparent 46%),
     radial-gradient(circle at 72% 68%, rgba(79, 95, 118, 0.22), transparent 40%),
     linear-gradient(180deg, #090B12 0%, #12141E 46%, #1C1C28 100%);
-  background-attachment: fixed;
 }
 
 h1, h2, h3, h4, .font-display {

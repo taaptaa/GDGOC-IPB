@@ -31,6 +31,78 @@ import { LandingSandbox } from './LandingSandbox';
 
 const CafeDiorama3D = React.lazy(() => import('./CafeDiorama3D'));
 
+function LazyDioramaSection({ onSignIn }: { onSignIn: () => void }) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [shouldLoad, setShouldLoad] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.hash === '#diorama';
+  });
+
+  useEffect(() => {
+    if (shouldLoad) return;
+    const onHash = () => {
+      if (window.location.hash === '#diorama') setShouldLoad(true);
+    };
+    window.addEventListener('hashchange', onHash);
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      return () => window.removeEventListener('hashchange', onHash);
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldLoad(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '240px 0px' }
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.removeEventListener('hashchange', onHash);
+    };
+  }, [shouldLoad]);
+
+  const fallbackUI = (
+    <section
+      id="diorama"
+      className="px-5 py-20 sm:px-8 sm:py-24"
+      style={{ background: 'linear-gradient(180deg, #141622 0%, #0E101A 55%, #141622 100%)' }}
+    >
+      <div className="mx-auto max-w-6xl">
+        <div className="flex h-[380px] sm:h-[460px] flex-col items-center justify-center gap-2 rounded-[28px] border border-white/15 bg-white/[0.03] text-center px-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9AA6C0]">
+            Tur Kedai 3D Interaktif
+          </p>
+          <p className="text-xs text-[#CBD5E7]">Memuat kedai 3D interaktif…</p>
+          {!shouldLoad && (
+            <button
+              type="button"
+              onClick={() => setShouldLoad(true)}
+              className="mt-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
+            >
+              Muat Sekarang
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+
+  return (
+    <div ref={hostRef}>
+      {shouldLoad ? (
+        <Suspense fallback={fallbackUI}>
+          <CafeDiorama3D onSignIn={onSignIn} />
+        </Suspense>
+      ) : (
+        fallbackUI
+      )}
+    </div>
+  );
+}
+
 const HERO_PANORAMA = '/src/assets/images/hero_fnb_panorama_1798073929849.jpg';
 const BOTTOM_SCENE = '/src/assets/images/scene_bottom_fnb_1798073931050.jpg';
 
@@ -240,6 +312,8 @@ function ShowcaseCarouselCard({
           <img
             src={card.image}
             alt={title}
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="h-full w-full object-contain"
           />
@@ -482,6 +556,8 @@ export function LandingView({
           <img
             src={HERO_PANORAMA}
             alt="Panorama pusat kuliner UMKM F&B Laris"
+            fetchPriority="high"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover object-bottom saturate-[0.82] brightness-[1.02] dark:saturate-[0.65] dark:brightness-[0.82] contrast-[1.06]"
           />
@@ -588,24 +664,8 @@ export function LandingView({
         </motion.div>
       </section>
 
-      {/* Scene 2.2: Interactive 3D Isometric Cafe Diorama (4 Core Laris Modules) */}
-      <Suspense
-        fallback={
-          <section
-            id="diorama"
-            className="px-5 py-20 sm:px-8 sm:py-24"
-            style={{ background: 'linear-gradient(180deg, #141622 0%, #0E101A 55%, #141622 100%)' }}
-          >
-            <div className="mx-auto max-w-6xl">
-              <div className="flex h-[380px] sm:h-[460px] items-center justify-center rounded-[28px] border border-white/15 bg-white/[0.03] text-xs font-semibold text-[#9AA6C0]">
-                Memuat kedai 3D interaktif…
-              </div>
-            </div>
-          </section>
-        }
-      >
-        <CafeDiorama3D onSignIn={() => onEnterDemo('owner')} />
-      </Suspense>
+      {/* Scene 2.2: Interactive 3D Isometric Cafe Diorama (deferred until scrolled near #diorama) */}
+      <LazyDioramaSection onSignIn={() => onEnterDemo('owner')} />
 
       {/* Scene 2.5: Interactive Zero-Login Sandbox Preview */}
       <LandingSandbox onEnterDemo={onEnterDemo} />
@@ -694,6 +754,8 @@ export function LandingView({
           <img
             src={BOTTOM_SCENE}
             alt="Ekosistem usaha kuliner modern Laris"
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover object-bottom saturate-[0.75] brightness-[1.0] dark:saturate-[0.55] dark:brightness-[0.7] contrast-[1.06]"
           />

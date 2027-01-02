@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
   Activity,
@@ -80,20 +80,54 @@ import {
 } from './lib/offlineQueue';
 import { LandingView, LarisLogo, RoleRegistrationView } from './components/AuthViews';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { ReceiptModal } from './components/ReceiptModal';
-import { DemoGuideCard } from './components/DemoGuideCard';
-import { RoleAssistantWidget } from './components/RoleAssistantWidget';
 import { clearAllRoleChatHistories } from './lib/assistantEngine';
-import { PosPage, RiwayatPage } from './components/PosPage';
-import { MutasiPage, PembelianPage, SaranBeliPage, StokPage } from './components/InventoryPages';
-import { PemasaranPage, TakaranMenuPage } from './components/MenuAndMarketingPages';
-import {
-  AktivitasPage,
-  LaporanPage,
-  PengaturanPage,
-  RingkasanPage,
-} from './components/DashboardAndReportPages';
 import { AnimatedNumber, AtmosphericBackdrop, MASK_EASE, SPRING_SNAPPY } from './components/MotionPrimitives';
+
+const ReceiptModal = React.lazy(() =>
+  import('./components/ReceiptModal').then((m) => ({ default: m.ReceiptModal }))
+);
+const DemoGuideCard = React.lazy(() =>
+  import('./components/DemoGuideCard').then((m) => ({ default: m.DemoGuideCard }))
+);
+const RoleAssistantWidget = React.lazy(() =>
+  import('./components/RoleAssistantWidget').then((m) => ({ default: m.RoleAssistantWidget }))
+);
+const PosPage = React.lazy(() =>
+  import('./components/PosPage').then((m) => ({ default: m.PosPage }))
+);
+const RiwayatPage = React.lazy(() =>
+  import('./components/PosPage').then((m) => ({ default: m.RiwayatPage }))
+);
+const MutasiPage = React.lazy(() =>
+  import('./components/InventoryPages').then((m) => ({ default: m.MutasiPage }))
+);
+const PembelianPage = React.lazy(() =>
+  import('./components/InventoryPages').then((m) => ({ default: m.PembelianPage }))
+);
+const SaranBeliPage = React.lazy(() =>
+  import('./components/InventoryPages').then((m) => ({ default: m.SaranBeliPage }))
+);
+const StokPage = React.lazy(() =>
+  import('./components/InventoryPages').then((m) => ({ default: m.StokPage }))
+);
+const PemasaranPage = React.lazy(() =>
+  import('./components/MenuAndMarketingPages').then((m) => ({ default: m.PemasaranPage }))
+);
+const TakaranMenuPage = React.lazy(() =>
+  import('./components/MenuAndMarketingPages').then((m) => ({ default: m.TakaranMenuPage }))
+);
+const AktivitasPage = React.lazy(() =>
+  import('./components/DashboardAndReportPages').then((m) => ({ default: m.AktivitasPage }))
+);
+const LaporanPage = React.lazy(() =>
+  import('./components/DashboardAndReportPages').then((m) => ({ default: m.LaporanPage }))
+);
+const PengaturanPage = React.lazy(() =>
+  import('./components/DashboardAndReportPages').then((m) => ({ default: m.PengaturanPage }))
+);
+const RingkasanPage = React.lazy(() =>
+  import('./components/DashboardAndReportPages').then((m) => ({ default: m.RingkasanPage }))
+);
 
 const NAV_ICONS: Record<PageId, React.ComponentType<{ className?: string }>> = {
   ringkasan: Home,
@@ -1146,38 +1180,52 @@ function LarisApp() {
               transition={{ duration: 0.42, ease: MASK_EASE }}
               className="will-change-[clip-path,transform,opacity]"
             >
-              {renderPage()}
+              <Suspense
+                fallback={
+                  <div className="surface p-8 text-center text-sm text-[var(--ink-secondary)]">
+                    {t('Memuat halaman…', 'Loading page…')}
+                  </div>
+                }
+              >
+                {renderPage()}
+              </Suspense>
             </motion.div>
           </AnimatePresence>
         </main>
       </div>
 
       {/* Receipt Modal */}
-      <ReceiptModal
-        tx={receiptTx}
-        businessName={businessName}
-        onClose={() => setReceiptTx(null)}
-      />
+      <Suspense fallback={null}>
+        <ReceiptModal
+          tx={receiptTx}
+          businessName={businessName}
+          onClose={() => setReceiptTx(null)}
+        />
+      </Suspense>
 
       {/* 1-Minute Interactive Demo Guide */}
-      <DemoGuideCard
-        open={demoGuideOpen}
-        stepIndex={demoGuideStep}
-        onStepChange={setDemoGuideStep}
-        onNavigate={navigate}
-        onDismiss={() => setDemoGuideOpen(false)}
-      />
+      <Suspense fallback={null}>
+        <DemoGuideCard
+          open={demoGuideOpen}
+          stepIndex={demoGuideStep}
+          onStepChange={setDemoGuideStep}
+          onNavigate={navigate}
+          onDismiss={() => setDemoGuideOpen(false)}
+        />
+      </Suspense>
 
       {/* Local Role-Aware Simulated Assistant */}
-      <RoleAssistantWidget
-        role={profile.role}
-        businessName={businessName}
-        data={data}
-        cart={cart}
-        isOffline={isOffline}
-        pendingSyncCount={pendingSyncCount}
-        resetSignal={chatResetTick}
-      />
+      <Suspense fallback={null}>
+        <RoleAssistantWidget
+          role={profile.role}
+          businessName={businessName}
+          data={data}
+          cart={cart}
+          isOffline={isOffline}
+          pendingSyncCount={pendingSyncCount}
+          resetSignal={chatResetTick}
+        />
+      </Suspense>
 
       {/* Spring Toasts (action toasts stay visible until dismissed or clicked) */}
       <div className="fixed bottom-20 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print">
