@@ -1,17 +1,3 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  limit,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  writeBatch,
-  type Unsubscribe,
-} from 'firebase/firestore';
 import type {
   ActivityLog,
   Campaign,
@@ -38,168 +24,368 @@ import {
   buildSeedSuggestions,
   buildSeedTransactions,
 } from './demoData';
-import { db, handleFirestoreError, OperationType } from './firebase';
 import { makeId, slugifyId, toDateStr } from './format';
 
-export async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
-  const path = `users/${uid}`;
+const SESSION_KEY = 'laris_proto_session_v1';
+const WORKSPACE_KEY = 'laris_proto_workspace_v1';
+const DEFAULT_BIZ_NAME = 'Dapur Nusantara';
+const DEFAULT_WS_ID = 'dapur-nusantara';
+
+type StoreListener = () => void;
+const listeners = new Set<StoreListener>();
+
+function emitChange(): void {
+  listeners.forEach((fn) => fn());
+}
+
+function emptyWorkspaceData(ws?: Workspace | null, members: WorkspaceMember[] = []): WorkspaceData {
+  return {
+    workspace: ws ?? null,
+    members,
+    ingredients: [],
+    menus: [],
+    purchaseSuggestions: [],
+    purchases: [],
+    journalEntries: [],
+    campaigns: [],
+    transactions: [],
+    stockMutations: [],
+    activities: [],
+    graphicAssets: [],
+  };
+}
+
+function readRawStore(): WorkspaceData {
+  if (typeof window === 'undefined') return emptyWorkspaceData();
   try {
-    const snap = await getDoc(doc(db, 'users', uid));
-    if (!snap.exists()) return null;
-    return snap.data() as UserProfile;
-  } catch (err) {
-    handleFirestoreError(err, OperationType.GET, path);
+    const raw = window.localStorage.getItem(WORKSPACE_KEY);
+    if (!raw) return emptyWorkspaceData();
+    const parsed = JSON.parse(raw) as Partial<WorkspaceData>;
+    return {
+      workspace: parsed.workspace ?? null,
+      members: Array.isArray(parsed.members) ? parsed.members : [],
+      ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : [],
+      menus: Array.isArray(parsed.menus) ? parsed.menus : [],
+      purchaseSuggestions: Array.isArray(parsed.purchaseSuggestions) ? parsed.purchaseSuggestions : [],
+      purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
+      journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
+      campaigns: Array.isArray(parsed.campaigns) ? parsed.campaigns : [],
+      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+      stockMutations: Array.isArray(parsed.stockMutations) ? parsed.stockMutations : [],
+      activities: Array.isArray(parsed.activities) ? parsed.activities : [],
+      graphicAssets: Array.isArray(parsed.graphicAssets) ? parsed.graphicAssets : [],
+    };
+  } catch {
+    return emptyWorkspaceData();
   }
 }
 
-export async function registerUserAndRole(params: {
-  uid: string;
-  email: string;
+function writeRawStore(next: WorkspaceData): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(WORKSPACE_KEY, JSON.stringify(next));
+    emitChange();
+  } catch (err) {
+    throw new Error(extractFriendlyError(err));
+  }
+}
+
+function sortWorkspaceData(raw: WorkspaceData): WorkspaceData {
+  return {
+    ...raw,
+    purchases: [...raw.purchases].sort((a, b) => b.date.localeCompare(a.date)),
+    journalEntries: [...raw.journalEntries].sort((a, b) => b.date.localeCompare(a.date)),
+    transactions: [...raw.transactions].sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
+    stockMutations: [...raw.stockMutations].sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
+    activities: [...raw.activities].sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
+  };
+}
+
+function projectByRole(raw: WorkspaceData, role: RoleId): WorkspaceData {
+  const sorted = sortWorkspaceData(raw);
+  return {
+    ...sorted,
+    purchases: role === 'owner' || role === 'logistik' ? sorted.purchases : [],
+    journalEntries: role === 'owner' || role === 'logistik' ? sorted.journalEntries : [],
+    transactions: role === 'owner' || role === 'kasir' || role === 'marketing' ? sorted.transactions : [],
+    stockMutations: role === 'owner' || role === 'logistik' || role === 'kasir' ? sorted.stockMutations : [],
+  };
+}
+
+function pushActivity(
+  store: WorkspaceData,
+  activity: Omit<ActivityLog, 'id' | 'date' | 'createdAtIso'> & { date?: string; createdAtIso?: string }
+): ActivityLog[] {
+  const entry: ActivityLog = {
+    id: makeId('act'),
+    category: activity.category,
+    title: activity.title,
+    detail: activity.detail,
+    actorName: activity.actorName,
+    actorUid: activity.actorUid,
+    date: activity.date || toDateStr(),
+    createdAtIso: activity.createdAtIso || new Date().toISOString(),
+  };
+  return [entry, ...store.activities].slice(0, 120);
+}
+
+export function extractFriendlyError(err: unknown): string {
+  if (!err) return 'Terjadi kesalahan pada simulasi lokal.';
+  if (err instanceof DOMException && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+    return 'Penyimpanan browser penuh. Hapus beberapa aset SVG atau reset data simulasi di Pengaturan.';
+  }
+  const raw = err instanceof Error ? err.message : String(err);
+  if (raw.toLowerCase().includes('quota')) {
+    return 'Penyimpanan browser penuh. Hapus beberapa aset SVG atau reset data simulasi di Pengaturan.';
+  }
+  return raw;
+}
+
+export function loadActiveSession(): UserProfile | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as UserProfile;
+    if (!parsed?.uid || !parsed?.role || !parsed?.workspaceId) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearActiveSession(): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(SESSION_KEY);
+}
+
+export function getStoredWorkspaceMeta(): Workspace | null {
+  return readRawStore().workspace;
+}
+
+export async function registerSimulationUser(params: {
   displayName: string;
-  photoURL?: string;
   role: RoleId;
   workspaceName: string;
   workspaceCode: string;
-  mode: 'create' | 'join';
+  isDemoMode?: boolean;
 }): Promise<UserProfile> {
-  const wsId = slugifyId(params.workspaceCode || params.workspaceName, 'ruang-usaha');
-  const cleanName = (params.displayName || params.email.split('@')[0] || 'Pengguna').slice(0, 120);
-  const cleanBiz = (params.workspaceName || 'Kopi Senja Nusantara').slice(0, 100);
-  const path = `users/${params.uid}`;
+  const store = readRawStore();
+  const cleanName = (params.displayName || 'Pengguna Demo').trim().slice(0, 120);
+  const cleanBiz = (params.workspaceName || store.workspace?.businessName || DEFAULT_BIZ_NAME)
+    .trim()
+    .slice(0, 100);
+  const wsId = slugifyId(
+    params.workspaceCode || store.workspace?.id || cleanBiz,
+    DEFAULT_WS_ID
+  );
+  const uid = `sim-${params.role}-${slugifyId(cleanName, 'user').slice(0, 20)}`;
+  const nowIso = new Date().toISOString();
 
-  try {
-    const batch = writeBatch(db);
-    const userRef = doc(db, 'users', params.uid);
-    const memberRef = doc(db, 'workspaces', wsId, 'members', params.uid);
-    const wsRef = doc(db, 'workspaces', wsId);
-
-    const profileData: UserProfile = {
-      uid: params.uid,
-      email: params.email,
-      displayName: cleanName,
-      photoURL: params.photoURL || '',
-      role: params.role,
-      workspaceId: wsId,
-      createdAt: serverTimestamp(),
-    };
-
-    const memberData: WorkspaceMember = {
-      uid: params.uid,
-      displayName: cleanName,
-      role: params.role,
-      joinedAt: serverTimestamp(),
-    };
-
-    if (params.mode === 'create' && params.role === 'owner') {
-      batch.set(wsRef, {
+  const workspace: Workspace = store.workspace
+    ? {
+        ...store.workspace,
+        id: params.role === 'owner' ? wsId : store.workspace.id,
+        businessName: params.role === 'owner' ? cleanBiz : store.workspace.businessName,
+        updatedAt: nowIso,
+      }
+    : {
         id: wsId,
         businessName: cleanBiz,
-        ownerUid: params.uid,
+        ownerUid: uid,
         largeTextDefault: false,
         demoSeeded: false,
-        createdAt: serverTimestamp(),
-      });
-    }
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
 
-    batch.set(memberRef, memberData);
-    batch.set(userRef, profileData);
+  const profile: UserProfile = {
+    uid,
+    email: `${slugifyId(cleanName, 'demo')}@simulasi.laris`,
+    displayName: cleanName,
+    photoURL: '',
+    role: params.role,
+    workspaceId: workspace.id,
+    isDemoMode: Boolean(params.isDemoMode),
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
 
-    await batch.commit();
-    return { ...profileData, createdAt: new Date().toISOString() };
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
+  const memberEntry: WorkspaceMember = {
+    uid,
+    displayName: cleanName,
+    role: params.role,
+    joinedAt: nowIso,
+  };
+
+  const existingMembers = store.members.filter((m) => m.uid !== uid);
+  const nextStore: WorkspaceData = {
+    ...store,
+    workspace,
+    members: [memberEntry, ...existingMembers].slice(0, 50),
+    activities: pushActivity(store, {
+      category: 'sistem',
+      title: `${cleanName} masuk ke simulasi`,
+      detail: `Peran aktif: ${params.role.toUpperCase()} · Ruang usaha ${workspace.businessName}.`,
+      actorName: cleanName,
+      actorUid: uid,
+    }),
+  };
+
+  writeRawStore(nextStore);
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
   }
+  return profile;
+}
+
+export interface NewBusinessPayload {
+  businessName: string;
+  businessType: string;
+  establishedYear?: string;
+  businessPhone: string;
+  businessEmail?: string;
+  businessCity: string;
+  businessAddress: string;
+  nibOrLegal?: string;
+  ownerName: string;
+  ownerTitle: string;
+  ownerPhone: string;
+  ownerEmail: string;
+  loadSampleData?: boolean;
+}
+
+export async function registerNewBusiness(payload: NewBusinessPayload): Promise<UserProfile> {
+  const cleanBiz = payload.businessName.trim().slice(0, 100);
+  const cleanOwner = payload.ownerName.trim().slice(0, 120);
+  const wsId = slugifyId(cleanBiz, DEFAULT_WS_ID);
+  const uid = `sim-owner-${slugifyId(cleanOwner, 'pemilik').slice(0, 20)}`;
+  const nowIso = new Date().toISOString();
+
+  const workspace: Workspace = {
+    id: wsId,
+    businessName: cleanBiz,
+    ownerUid: uid,
+    largeTextDefault: false,
+    demoSeeded: false,
+    autoRestockBudget: 750_000,
+    businessType: payload.businessType.trim().slice(0, 60),
+    establishedYear: (payload.establishedYear || '').trim().slice(0, 10),
+    businessPhone: payload.businessPhone.trim().slice(0, 30),
+    businessEmail: (payload.businessEmail || '').trim().slice(0, 120),
+    businessCity: payload.businessCity.trim().slice(0, 80),
+    businessAddress: payload.businessAddress.trim().slice(0, 240),
+    nibOrLegal: (payload.nibOrLegal || '').trim().slice(0, 60),
+    ownerName: cleanOwner,
+    ownerTitle: payload.ownerTitle.trim().slice(0, 60),
+    ownerPhone: payload.ownerPhone.trim().slice(0, 30),
+    ownerEmail: payload.ownerEmail.trim().slice(0, 120),
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  const profile: UserProfile = {
+    uid,
+    email: payload.ownerEmail.trim().slice(0, 120) || `${slugifyId(cleanOwner, 'owner')}@simulasi.laris`,
+    displayName: cleanOwner,
+    photoURL: '',
+    role: 'owner',
+    workspaceId: wsId,
+    isDemoMode: false,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  const memberEntry: WorkspaceMember = {
+    uid,
+    displayName: cleanOwner,
+    role: 'owner',
+    joinedAt: nowIso,
+  };
+
+  const freshStore = emptyWorkspaceData(workspace, [memberEntry]);
+  freshStore.activities = pushActivity(freshStore, {
+    category: 'sistem',
+    title: `Usaha baru terdaftar: ${cleanBiz}`,
+    detail: `${payload.businessType} · Kota ${payload.businessCity} · Pemilik: ${cleanOwner}.`,
+    actorName: cleanOwner,
+    actorUid: uid,
+  });
+
+  writeRawStore(freshStore);
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
+  }
+
+  if (payload.loadSampleData) {
+    await seedInitialWorkspaceData(wsId, uid, cleanOwner);
+  }
+
+  return profile;
+}
+
+const DEMO_NAMES: Record<RoleId, string> = {
+  owner: 'Tamu Owner (Demo)',
+  logistik: 'Staf Logistik (Demo)',
+  marketing: 'Tim Marketing (Demo)',
+  kasir: 'Kasir Demo',
+};
+
+export async function enterDemoMode(role: RoleId = 'owner'): Promise<UserProfile> {
+  const profile = await registerSimulationUser({
+    displayName: DEMO_NAMES[role],
+    role,
+    workspaceName: DEFAULT_BIZ_NAME,
+    workspaceCode: DEFAULT_WS_ID,
+    isDemoMode: true,
+  });
+  const store = readRawStore();
+  if (!store.workspace?.demoSeeded || store.ingredients.length === 0 || store.menus.length === 0) {
+    await seedInitialWorkspaceData(profile.workspaceId, profile.uid, profile.displayName);
+  }
+  return profile;
+}
+
+export async function switchDemoRole(current: UserProfile, nextRole: RoleId): Promise<UserProfile> {
+  return registerSimulationUser({
+    displayName: DEMO_NAMES[nextRole],
+    role: nextRole,
+    workspaceName: getStoredWorkspaceMeta()?.businessName || DEFAULT_BIZ_NAME,
+    workspaceCode: current.workspaceId || DEFAULT_WS_ID,
+    isDemoMode: true,
+  });
 }
 
 export function subscribeWorkspaceData(
-  workspaceId: string,
+  _workspaceId: string,
   role: RoleId,
   onUpdate: (partial: Partial<WorkspaceData>) => void,
   onError: (err: unknown) => void
 ): () => void {
-  const unsubs: Unsubscribe[] = [];
-
-  const attach = <T,>(
-    subName: string,
-    maxDocs: number,
-    mapper: (items: T[]) => Partial<WorkspaceData>
-  ) => {
-    const colPath = `workspaces/${workspaceId}/${subName}`;
-    const q = query(collection(db, 'workspaces', workspaceId, subName), limit(maxDocs));
-    const u = onSnapshot(
-      q,
-      (snap) => {
-        const rows = snap.docs.map((d) => ({ ...(d.data() as T), id: d.id }));
-        onUpdate(mapper(rows));
-      },
-      (err) => {
-        try {
-          handleFirestoreError(err, OperationType.LIST, colPath);
-        } catch (wrapped) {
-          onError(wrapped);
-        }
-      }
-    );
-    unsubs.push(u);
+  const push = () => {
+    try {
+      const store = readRawStore();
+      onUpdate(projectByRole(store, role));
+    } catch (err) {
+      onError(err);
+    }
   };
 
-  // Workspace doc
-  const wsPath = `workspaces/${workspaceId}`;
-  unsubs.push(
-    onSnapshot(
-      doc(db, 'workspaces', workspaceId),
-      (snap) => {
-        if (snap.exists()) {
-          onUpdate({ workspace: snap.data() as Workspace });
-        }
-      },
-      (err) => {
-        try {
-          handleFirestoreError(err, OperationType.GET, wsPath);
-        } catch (wrapped) {
-          onError(wrapped);
-        }
-      }
-    )
-  );
+  push();
+  listeners.add(push);
 
-  // Shared collections accessible to all members
-  attach<WorkspaceMember>('members', 50, (members) => ({ members }));
-  attach<Ingredient>('ingredients', 100, (ingredients) => ({ ingredients }));
-  attach<MenuItem>('menus', 100, (menus) => ({ menus }));
-  attach<PurchaseSuggestion>('purchaseSuggestions', 100, (purchaseSuggestions) => ({
-    purchaseSuggestions,
-  }));
-  attach<Campaign>('campaigns', 100, (campaigns) => ({ campaigns }));
-  attach<ActivityLog>('activities', 120, (activities) => ({
-    activities: [...activities].sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
-  }));
-  attach<GraphicAsset>('graphicAssets', 80, (graphicAssets) => ({ graphicAssets }));
-
-  // Role-restricted collections
-  if (role === 'owner' || role === 'logistik') {
-    attach<Purchase>('purchases', 150, (purchases) => ({
-      purchases: [...purchases].sort((a, b) => b.date.localeCompare(a.date)),
-    }));
-    attach<JournalEntry>('journalEntries', 250, (journalEntries) => ({
-      journalEntries: [...journalEntries].sort((a, b) => b.date.localeCompare(a.date)),
-    }));
-  }
-
-  if (role === 'owner' || role === 'kasir' || role === 'marketing') {
-    attach<Transaction>('transactions', 250, (transactions) => ({
-      transactions: [...transactions].sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
-    }));
-  }
-
-  if (role === 'owner' || role === 'logistik' || role === 'kasir') {
-    attach<StockMutation>('stockMutations', 200, (stockMutations) => ({
-      stockMutations: [...stockMutations].sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
-    }));
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === WORKSPACE_KEY) push();
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', onStorage);
   }
 
   return () => {
-    unsubs.forEach((u) => u());
+    listeners.delete(push);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', onStorage);
+    }
   };
 }
 
@@ -208,118 +394,119 @@ export async function seedInitialWorkspaceData(
   actorUid: string,
   actorName: string
 ): Promise<void> {
-  const path = `workspaces/${workspaceId}`;
-  try {
-    const ingredients = buildSeedIngredients();
-    const menus = buildSeedMenus();
-    const suggestions = buildSeedSuggestions();
-    const { purchases, journalEntries } = buildSeedPurchases(actorUid);
-    const campaigns = buildSeedCampaigns();
-    const transactions = buildSeedTransactions(ingredients, menus, actorUid, actorName);
-    const { mutations, activities } = buildSeedMutationsAndActivities(actorUid, actorName);
+  const store = readRawStore();
+  const ingredients = buildSeedIngredients();
+  const menus = buildSeedMenus();
+  const purchaseSuggestions = buildSeedSuggestions();
+  const { purchases, journalEntries } = buildSeedPurchases(actorUid);
+  const campaigns = buildSeedCampaigns();
+  const transactions = buildSeedTransactions(ingredients, menus, actorUid, actorName);
+  const { mutations, activities } = buildSeedMutationsAndActivities(actorUid, actorName);
+  const nowIso = new Date().toISOString();
 
-    const batch = writeBatch(db);
-    ingredients.forEach((ing) =>
-      batch.set(doc(db, 'workspaces', workspaceId, 'ingredients', ing.id), {
-        ...ing,
-        updatedAt: serverTimestamp(),
-      })
-    );
-    menus.forEach((m) =>
-      batch.set(doc(db, 'workspaces', workspaceId, 'menus', m.id), {
-        ...m,
-        updatedAt: serverTimestamp(),
-      })
-    );
-    suggestions.forEach((s) =>
-      batch.set(doc(db, 'workspaces', workspaceId, 'purchaseSuggestions', s.id), {
-        ...s,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      })
-    );
-    purchases.forEach((p) =>
-      batch.set(doc(db, 'workspaces', workspaceId, 'purchases', p.id), {
-        ...p,
-        createdAt: serverTimestamp(),
-      })
-    );
-    journalEntries.forEach((j) =>
-      batch.set(doc(db, 'workspaces', workspaceId, 'journalEntries', j.id), {
-        ...j,
-        createdAt: serverTimestamp(),
-      })
-    );
-    campaigns.forEach((c) =>
-      batch.set(doc(db, 'workspaces', workspaceId, 'campaigns', c.id), {
-        ...c,
-        updatedAt: serverTimestamp(),
-      })
-    );
-    transactions.forEach((tx) =>
-      batch.set(doc(db, 'workspaces', workspaceId, 'transactions', tx.id), tx)
-    );
-    mutations.forEach((mut) =>
-      batch.set(doc(db, 'workspaces', workspaceId, 'stockMutations', mut.id), mut)
-    );
-    activities.forEach((act) =>
-      batch.set(doc(db, 'workspaces', workspaceId, 'activities', act.id), act)
-    );
+  const workspace: Workspace = store.workspace
+    ? { ...store.workspace, demoSeeded: true, updatedAt: nowIso }
+    : {
+        id: workspaceId || DEFAULT_WS_ID,
+        businessName: DEFAULT_BIZ_NAME,
+        ownerUid: actorUid,
+        largeTextDefault: false,
+        demoSeeded: true,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
 
-    batch.update(doc(db, 'workspaces', workspaceId), {
-      demoSeeded: true,
-      updatedAt: serverTimestamp(),
-    });
+  const nextStore: WorkspaceData = {
+    workspace,
+    members: store.members,
+    ingredients,
+    menus,
+    purchaseSuggestions,
+    purchases,
+    journalEntries,
+    campaigns,
+    transactions,
+    stockMutations: mutations,
+    activities,
+    graphicAssets: store.graphicAssets,
+  };
 
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
+  writeRawStore(nextStore);
+}
+
+export async function resetWorkspaceData(
+  workspaceId: string,
+  actorUid: string,
+  actorName: string
+): Promise<void> {
+  const store = readRawStore();
+  const nowIso = new Date().toISOString();
+  const workspace: Workspace = store.workspace
+    ? { ...store.workspace, demoSeeded: false, updatedAt: nowIso }
+    : {
+        id: workspaceId || DEFAULT_WS_ID,
+        businessName: DEFAULT_BIZ_NAME,
+        ownerUid: actorUid,
+        largeTextDefault: false,
+        demoSeeded: false,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+  const nextStore: WorkspaceData = {
+    ...emptyWorkspaceData(workspace, store.members),
+    activities: [
+      {
+        id: makeId('act'),
+        category: 'sistem',
+        title: 'Data simulasi direset',
+        detail: 'Seluruh transaksi, stok, faktur, jurnal, kampanye, dan aset grafis dikosongkan.',
+        actorName,
+        actorUid,
+        date: toDateStr(),
+        createdAtIso: nowIso,
+      },
+    ],
+  };
+
+  writeRawStore(nextStore);
 }
 
 export async function addIngredient(
-  workspaceId: string,
+  _workspaceId: string,
   ing: Ingredient,
   actorUid: string,
   actorName: string
 ): Promise<void> {
-  const path = `workspaces/${workspaceId}/ingredients/${ing.id}`;
-  try {
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'workspaces', workspaceId, 'ingredients', ing.id), {
-      ...ing,
-      updatedAt: serverTimestamp(),
-    });
-    const mutId = makeId('mut');
-    batch.set(doc(db, 'workspaces', workspaceId, 'stockMutations', mutId), {
-      id: mutId,
-      ingredientId: ing.id,
-      ingredientName: ing.name,
-      delta: ing.stock,
-      stockAfter: ing.stock,
-      unit: ing.unit,
-      reason: 'Stok awal bahan baru',
-      note: `Kategori ${ing.category}`,
-      actorName,
-      actorUid,
-      date: toDateStr(),
-      createdAtIso: new Date().toISOString(),
-    });
-    const actId = makeId('act');
-    batch.set(doc(db, 'workspaces', workspaceId, 'activities', actId), {
-      id: actId,
+  const store = readRawStore();
+  const nowIso = new Date().toISOString();
+  const mut: StockMutation = {
+    id: makeId('mut'),
+    ingredientId: ing.id,
+    ingredientName: ing.name,
+    delta: ing.stock,
+    stockAfter: ing.stock,
+    unit: ing.unit,
+    reason: 'Stok awal bahan baru',
+    note: `Kategori ${ing.category}`,
+    actorName,
+    actorUid,
+    date: toDateStr(),
+    createdAtIso: nowIso,
+  };
+
+  writeRawStore({
+    ...store,
+    ingredients: [...store.ingredients.filter((i) => i.id !== ing.id), { ...ing, updatedAt: nowIso }],
+    stockMutations: [mut, ...store.stockMutations].slice(0, 200),
+    activities: pushActivity(store, {
       category: 'stok',
       title: `Bahan baru ditambahkan: ${ing.name}`,
       detail: `Stok awal ${ing.stock} ${ing.unit}, batas aman ${ing.minStock} ${ing.unit}.`,
       actorName,
       actorUid,
-      date: toDateStr(),
-      createdAtIso: new Date().toISOString(),
-    });
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
+    }),
+  });
 }
 
 export async function adjustIngredientStock(params: {
@@ -331,83 +518,130 @@ export async function adjustIngredientStock(params: {
   actorUid: string;
   actorName: string;
 }): Promise<void> {
-  const { workspaceId, ingredient, actualStock, reason, note, actorUid, actorName } = params;
-  const path = `workspaces/${workspaceId}/ingredients/${ingredient.id}`;
-  const delta = Number((actualStock - ingredient.stock).toFixed(3));
-  try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'workspaces', workspaceId, 'ingredients', ingredient.id), {
-      stock: Math.max(0, Number(actualStock.toFixed(3))),
-      updatedAt: serverTimestamp(),
-    });
-    const mutId = makeId('mut');
-    batch.set(doc(db, 'workspaces', workspaceId, 'stockMutations', mutId), {
-      id: mutId,
-      ingredientId: ingredient.id,
-      ingredientName: ingredient.name,
-      delta,
-      stockAfter: Math.max(0, Number(actualStock.toFixed(3))),
-      unit: ingredient.unit,
-      reason: reason.slice(0, 160),
-      note: note.slice(0, 260),
-      actorName,
-      actorUid,
-      date: toDateStr(),
-      createdAtIso: new Date().toISOString(),
-    });
-    const actId = makeId('act');
-    batch.set(doc(db, 'workspaces', workspaceId, 'activities', actId), {
-      id: actId,
+  const { ingredient, actualStock, reason, note, actorUid, actorName } = params;
+  const store = readRawStore();
+  const safeStock = Math.max(0, Number(actualStock.toFixed(3)));
+  const delta = Number((safeStock - ingredient.stock).toFixed(3));
+  const nowIso = new Date().toISOString();
+
+  const mut: StockMutation = {
+    id: makeId('mut'),
+    ingredientId: ingredient.id,
+    ingredientName: ingredient.name,
+    delta,
+    stockAfter: safeStock,
+    unit: ingredient.unit,
+    reason: reason.slice(0, 160),
+    note: note.slice(0, 260),
+    actorName,
+    actorUid,
+    date: toDateStr(),
+    createdAtIso: nowIso,
+  };
+
+  writeRawStore({
+    ...store,
+    ingredients: store.ingredients.map((i) =>
+      i.id === ingredient.id ? { ...i, stock: safeStock, updatedAt: nowIso } : i
+    ),
+    stockMutations: [mut, ...store.stockMutations].slice(0, 200),
+    activities: pushActivity(store, {
       category: 'stok',
       title: `Mutasi stok ${ingredient.name}`,
-      detail: `${reason}: ${delta >= 0 ? '+' : ''}${delta} ${ingredient.unit} → aktual ${actualStock} ${ingredient.unit}.`,
+      detail: `${reason}: ${delta >= 0 ? '+' : ''}${delta} ${ingredient.unit} → aktual ${safeStock} ${ingredient.unit}.`,
       actorName,
       actorUid,
-      date: toDateStr(),
-      createdAtIso: new Date().toISOString(),
-    });
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
+    }),
+  });
+}
+
+export async function addPurchaseSuggestions(params: {
+  suggestions: PurchaseSuggestion[];
+  actorUid: string;
+  actorName: string;
+}): Promise<void> {
+  const { suggestions, actorUid, actorName } = params;
+  if (suggestions.length === 0) return;
+  const store = readRawStore();
+  const nowIso = new Date().toISOString();
+  const stamped = suggestions.map((s) => ({ ...s, createdAt: nowIso, updatedAt: nowIso }));
+  writeRawStore({
+    ...store,
+    purchaseSuggestions: [...stamped, ...store.purchaseSuggestions],
+    activities: pushActivity(store, {
+      category: 'pembelian',
+      title: `${suggestions.length} draf PO otomatis dibuat`,
+      detail: suggestions.map((s) => `${s.ingredientName} (${s.supplierName || 'Pemasok'})`).join(', ').slice(0, 260),
+      actorName,
+      actorUid,
+    }),
+  });
 }
 
 export async function updatePurchaseSuggestion(params: {
   workspaceId: string;
   suggestion: PurchaseSuggestion;
-  status: 'Disetujui' | 'Ditolak' | 'Selesai';
+  status: 'Disetujui' | 'Ditolak' | 'Selesai' | 'Menunggu';
+  supplierName?: string;
+  unitPrice?: number;
+  shippingCost?: number;
+  leadTimeDays?: number;
+  withinBudget?: boolean;
+  aiRationale?: string;
   suggestedQty?: number;
   estimatedCost?: number;
   note?: string;
   actorUid: string;
   actorName: string;
 }): Promise<void> {
-  const { workspaceId, suggestion, status, suggestedQty, estimatedCost, note, actorUid, actorName } = params;
-  const path = `workspaces/${workspaceId}/purchaseSuggestions/${suggestion.id}`;
-  try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'workspaces', workspaceId, 'purchaseSuggestions', suggestion.id), {
-      status,
-      suggestedQty: suggestedQty ?? suggestion.suggestedQty,
-      estimatedCost: estimatedCost ?? suggestion.estimatedCost,
-      note: (note ?? suggestion.note ?? '').slice(0, 300),
-      updatedAt: serverTimestamp(),
-    });
-    const actId = makeId('act');
-    batch.set(doc(db, 'workspaces', workspaceId, 'activities', actId), {
-      id: actId,
+  const {
+    suggestion,
+    status,
+    supplierName,
+    unitPrice,
+    shippingCost,
+    leadTimeDays,
+    withinBudget,
+    aiRationale,
+    suggestedQty,
+    estimatedCost,
+    note,
+    actorUid,
+    actorName,
+  } = params;
+  const store = readRawStore();
+  const nextQty = suggestedQty ?? suggestion.suggestedQty;
+  const nextCost = estimatedCost ?? suggestion.estimatedCost;
+  const nowIso = new Date().toISOString();
+
+  writeRawStore({
+    ...store,
+    purchaseSuggestions: store.purchaseSuggestions.map((s) =>
+      s.id === suggestion.id
+        ? {
+            ...s,
+            status,
+            supplierName: supplierName ?? s.supplierName,
+            unitPrice: unitPrice ?? s.unitPrice,
+            shippingCost: shippingCost ?? s.shippingCost,
+            leadTimeDays: leadTimeDays ?? s.leadTimeDays,
+            withinBudget: withinBudget ?? s.withinBudget,
+            aiRationale: aiRationale ?? s.aiRationale,
+            suggestedQty: nextQty,
+            estimatedCost: nextCost,
+            note: (note ?? suggestion.note ?? '').slice(0, 300),
+            updatedAt: nowIso,
+          }
+        : s
+    ),
+    activities: pushActivity(store, {
       category: 'pembelian',
-      title: `Saran pembelian ${status.toLowerCase()}: ${suggestion.ingredientName}`,
-      detail: `${suggestedQty ?? suggestion.suggestedQty} ${suggestion.unit} · est. Rp${Math.round(estimatedCost ?? suggestion.estimatedCost).toLocaleString('id-ID')}.`,
+      title: `Draf PO ${status.toLowerCase()}: ${suggestion.ingredientName}`,
+      detail: `${nextQty} ${suggestion.unit} · ${supplierName ?? suggestion.supplierName ?? 'Pemasok'} · est. Rp${Math.round(nextCost).toLocaleString('id-ID')}.`,
       actorName,
       actorUid,
-      date: toDateStr(),
-      createdAtIso: new Date().toISOString(),
-    });
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
+    }),
+  });
 }
 
 export async function recordPurchaseInvoice(params: {
@@ -418,76 +652,77 @@ export async function recordPurchaseInvoice(params: {
   actorUid: string;
   actorName: string;
 }): Promise<void> {
-  const { workspaceId, purchase, ingredient, linkedSuggestionId, actorUid, actorName } = params;
-  const path = `workspaces/${workspaceId}/purchases/${purchase.id}`;
-  try {
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'workspaces', workspaceId, 'purchases', purchase.id), {
-      ...purchase,
-      createdAt: serverTimestamp(),
-    });
+  const { purchase, ingredient, linkedSuggestionId, actorUid, actorName } = params;
+  const store = readRawStore();
+  const nowIso = new Date().toISOString();
 
-    const entryId = makeId('jrn');
-    batch.set(doc(db, 'workspaces', workspaceId, 'journalEntries', entryId), {
-      id: entryId,
-      purchaseId: purchase.id,
-      invoiceNo: purchase.invoiceNo,
+  const newPurchase: Purchase = { ...purchase, createdAt: nowIso };
+  const newJournal: JournalEntry = {
+    id: makeId('jrn'),
+    purchaseId: purchase.id,
+    invoiceNo: purchase.invoiceNo,
+    date: purchase.date,
+    description: `Pembelian ${purchase.method.toLowerCase()} ${purchase.ingredientName} (${purchase.qty} ${purchase.unit})`,
+    debitAccount: '1103 Persediaan Bahan Baku',
+    creditAccount: purchase.method === 'Tunai' ? '1101 Kas / Bank' : '2101 Utang Usaha',
+    amount: purchase.totalCost,
+    entryType: purchase.method === 'Tunai' ? 'pembelian_tunai' : 'pembelian_kredit',
+    createdAt: nowIso,
+  };
+
+  let nextIngredients = store.ingredients;
+  let nextMutations = store.stockMutations;
+  if (purchase.goodsReceived) {
+    const nextStock = Number((ingredient.stock + purchase.qty).toFixed(3));
+    nextIngredients = store.ingredients.map((i) =>
+      i.id === ingredient.id
+        ? {
+            ...i,
+            stock: nextStock,
+            costPerUnit: purchase.unitPrice > 0 ? purchase.unitPrice : i.costPerUnit,
+            updatedAt: nowIso,
+          }
+        : i
+    );
+    const mut: StockMutation = {
+      id: makeId('mut'),
+      ingredientId: ingredient.id,
+      ingredientName: ingredient.name,
+      delta: purchase.qty,
+      stockAfter: nextStock,
+      unit: ingredient.unit,
+      reason: 'Penerimaan pembelian',
+      note: `${purchase.invoiceNo} · ${purchase.supplier}`.slice(0, 260),
+      actorName,
+      actorUid,
       date: purchase.date,
-      description: `Pembelian ${purchase.method.toLowerCase()} ${purchase.ingredientName} (${purchase.qty} ${purchase.unit})`,
-      debitAccount: '1103 Persediaan Bahan Baku',
-      creditAccount: purchase.method === 'Tunai' ? '1101 Kas / Bank' : '2101 Utang Usaha',
-      amount: purchase.totalCost,
-      entryType: purchase.method === 'Tunai' ? 'pembelian_tunai' : 'pembelian_kredit',
-      createdAt: serverTimestamp(),
-    });
+      createdAtIso: nowIso,
+    };
+    nextMutations = [mut, ...store.stockMutations].slice(0, 200);
+  }
 
-    if (purchase.goodsReceived) {
-      const nextStock = Number((ingredient.stock + purchase.qty).toFixed(3));
-      batch.update(doc(db, 'workspaces', workspaceId, 'ingredients', ingredient.id), {
-        stock: nextStock,
-        costPerUnit: purchase.unitPrice > 0 ? purchase.unitPrice : ingredient.costPerUnit,
-        updatedAt: serverTimestamp(),
-      });
-      const mutId = makeId('mut');
-      batch.set(doc(db, 'workspaces', workspaceId, 'stockMutations', mutId), {
-        id: mutId,
-        ingredientId: ingredient.id,
-        ingredientName: ingredient.name,
-        delta: purchase.qty,
-        stockAfter: nextStock,
-        unit: ingredient.unit,
-        reason: 'Penerimaan pembelian',
-        note: `${purchase.invoiceNo} · ${purchase.supplier}`.slice(0, 260),
-        actorName,
-        actorUid,
-        date: purchase.date,
-        createdAtIso: new Date().toISOString(),
-      });
-    }
+  const nextSuggestions = linkedSuggestionId
+    ? store.purchaseSuggestions.map((s) =>
+        s.id === linkedSuggestionId ? { ...s, status: 'Selesai' as const, updatedAt: nowIso } : s
+      )
+    : store.purchaseSuggestions;
 
-    if (linkedSuggestionId) {
-      batch.update(doc(db, 'workspaces', workspaceId, 'purchaseSuggestions', linkedSuggestionId), {
-        status: 'Selesai',
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    const actId = makeId('act');
-    batch.set(doc(db, 'workspaces', workspaceId, 'activities', actId), {
-      id: actId,
+  writeRawStore({
+    ...store,
+    purchases: [newPurchase, ...store.purchases],
+    journalEntries: [newJournal, ...store.journalEntries],
+    ingredients: nextIngredients,
+    stockMutations: nextMutations,
+    purchaseSuggestions: nextSuggestions,
+    activities: pushActivity(store, {
       category: 'pembelian',
       title: `Faktur ${purchase.invoiceNo} dicatat (${purchase.method})`,
       detail: `${purchase.ingredientName} ${purchase.qty} ${purchase.unit} · Rp${Math.round(purchase.totalCost).toLocaleString('id-ID')}${purchase.goodsReceived ? ' (barang diterima)' : ''}.`,
       actorName,
       actorUid,
       date: purchase.date,
-      createdAtIso: new Date().toISOString(),
-    });
-
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
+    }),
+  });
 }
 
 export async function settlePurchaseDebt(params: {
@@ -496,42 +731,37 @@ export async function settlePurchaseDebt(params: {
   actorUid: string;
   actorName: string;
 }): Promise<void> {
-  const { workspaceId, purchase, actorUid, actorName } = params;
-  const path = `workspaces/${workspaceId}/purchases/${purchase.id}`;
-  try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'workspaces', workspaceId, 'purchases', purchase.id), {
-      paymentStatus: 'Lunas',
-      paidAt: serverTimestamp(),
-    });
-    const entryId = makeId('jrn');
-    batch.set(doc(db, 'workspaces', workspaceId, 'journalEntries', entryId), {
-      id: entryId,
-      purchaseId: purchase.id,
-      invoiceNo: purchase.invoiceNo,
-      date: toDateStr(),
-      description: `Pelunasan utang usaha ${purchase.invoiceNo} (${purchase.supplier})`,
-      debitAccount: '2101 Utang Usaha',
-      creditAccount: '1101 Kas / Bank',
-      amount: purchase.totalCost,
-      entryType: 'pelunasan_utang',
-      createdAt: serverTimestamp(),
-    });
-    const actId = makeId('act');
-    batch.set(doc(db, 'workspaces', workspaceId, 'activities', actId), {
-      id: actId,
+  const { purchase, actorUid, actorName } = params;
+  const store = readRawStore();
+  const nowIso = new Date().toISOString();
+
+  const newJournal: JournalEntry = {
+    id: makeId('jrn'),
+    purchaseId: purchase.id,
+    invoiceNo: purchase.invoiceNo,
+    date: toDateStr(),
+    description: `Pelunasan utang usaha ${purchase.invoiceNo} (${purchase.supplier})`,
+    debitAccount: '2101 Utang Usaha',
+    creditAccount: '1101 Kas / Bank',
+    amount: purchase.totalCost,
+    entryType: 'pelunasan_utang',
+    createdAt: nowIso,
+  };
+
+  writeRawStore({
+    ...store,
+    purchases: store.purchases.map((p) =>
+      p.id === purchase.id ? { ...p, paymentStatus: 'Lunas', paidAt: nowIso } : p
+    ),
+    journalEntries: [newJournal, ...store.journalEntries],
+    activities: pushActivity(store, {
       category: 'pembelian',
       title: `Pelunasan faktur ${purchase.invoiceNo}`,
       detail: `Utang usaha sebesar Rp${Math.round(purchase.totalCost).toLocaleString('id-ID')} dilunasi.`,
       actorName,
       actorUid,
-      date: toDateStr(),
-      createdAtIso: new Date().toISOString(),
-    });
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
+    }),
+  });
 }
 
 export async function updateMenuRecipe(params: {
@@ -542,30 +772,23 @@ export async function updateMenuRecipe(params: {
   actorUid: string;
   actorName: string;
 }): Promise<void> {
-  const { workspaceId, menu, price, recipe, actorUid, actorName } = params;
-  const path = `workspaces/${workspaceId}/menus/${menu.id}`;
-  try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'workspaces', workspaceId, 'menus', menu.id), {
-      price,
-      recipe,
-      updatedAt: serverTimestamp(),
-    });
-    const actId = makeId('act');
-    batch.set(doc(db, 'workspaces', workspaceId, 'activities', actId), {
-      id: actId,
+  const { menu, price, recipe, actorUid, actorName } = params;
+  const store = readRawStore();
+  const nowIso = new Date().toISOString();
+
+  writeRawStore({
+    ...store,
+    menus: store.menus.map((m) =>
+      m.id === menu.id ? { ...m, price, recipe, updatedAt: nowIso } : m
+    ),
+    activities: pushActivity(store, {
       category: 'menu',
       title: `Takaran & harga diperbarui: ${menu.name}`,
       detail: `Harga jual baru Rp${Math.round(price).toLocaleString('id-ID')} (${recipe.length} bahan resep).`,
       actorName,
       actorUid,
-      date: toDateStr(),
-      createdAtIso: new Date().toISOString(),
-    });
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
+    }),
+  });
 }
 
 export async function updateCampaignItem(params: {
@@ -577,31 +800,25 @@ export async function updateCampaignItem(params: {
   actorUid: string;
   actorName: string;
 }): Promise<void> {
-  const { workspaceId, campaign, status, scheduledDate, caption, actorUid, actorName } = params;
-  const path = `workspaces/${workspaceId}/campaigns/${campaign.id}`;
-  try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'workspaces', workspaceId, 'campaigns', campaign.id), {
-      status,
-      scheduledDate,
-      caption: caption.slice(0, 1200),
-      updatedAt: serverTimestamp(),
-    });
-    const actId = makeId('act');
-    batch.set(doc(db, 'workspaces', workspaceId, 'activities', actId), {
-      id: actId,
+  const { campaign, status, scheduledDate, caption, actorUid, actorName } = params;
+  const store = readRawStore();
+  const nowIso = new Date().toISOString();
+
+  writeRawStore({
+    ...store,
+    campaigns: store.campaigns.map((c) =>
+      c.id === campaign.id
+        ? { ...c, status, scheduledDate, caption: caption.slice(0, 1200), updatedAt: nowIso }
+        : c
+    ),
+    activities: pushActivity(store, {
       category: 'pemasaran',
       title: `Kampanye ${status.toLowerCase()}: ${campaign.title}`,
       detail: `Jadwal tayang ${scheduledDate} · Kanal ${campaign.channel}.`,
       actorName,
       actorUid,
-      date: toDateStr(),
-      createdAtIso: new Date().toISOString(),
-    });
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
+    }),
+  });
 }
 
 export async function createCampaignFromInsight(params: {
@@ -610,29 +827,21 @@ export async function createCampaignFromInsight(params: {
   actorUid: string;
   actorName: string;
 }): Promise<void> {
-  const { workspaceId, campaign, actorUid, actorName } = params;
-  const path = `workspaces/${workspaceId}/campaigns/${campaign.id}`;
-  try {
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'workspaces', workspaceId, 'campaigns', campaign.id), {
-      ...campaign,
-      updatedAt: serverTimestamp(),
-    });
-    const actId = makeId('act');
-    batch.set(doc(db, 'workspaces', workspaceId, 'activities', actId), {
-      id: actId,
+  const { campaign, actorUid, actorName } = params;
+  const store = readRawStore();
+  const nowIso = new Date().toISOString();
+
+  writeRawStore({
+    ...store,
+    campaigns: [{ ...campaign, updatedAt: nowIso }, ...store.campaigns],
+    activities: pushActivity(store, {
       category: 'pemasaran',
       title: `Kampanye baru dibuat: ${campaign.title}`,
       detail: `Target menu ${campaign.targetMenuName} · ${campaign.channel}.`,
       actorName,
       actorUid,
-      date: toDateStr(),
-      createdAtIso: new Date().toISOString(),
-    });
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
+    }),
+  });
 }
 
 export async function submitPosTransaction(params: {
@@ -642,39 +851,40 @@ export async function submitPosTransaction(params: {
   actorUid: string;
   actorName: string;
 }): Promise<void> {
-  const { workspaceId, transaction, deductions, actorUid, actorName } = params;
-  const path = `workspaces/${workspaceId}/transactions/${transaction.id}`;
-  try {
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'workspaces', workspaceId, 'transactions', transaction.id), transaction);
+  const { transaction, deductions, actorUid, actorName } = params;
+  const store = readRawStore();
+  const nowIso = new Date().toISOString();
 
-    for (const d of deductions) {
-      if (d.usedStockUnits <= 0) continue;
-      const nextStock = Math.max(0, Number((d.ingredient.stock - d.usedStockUnits).toFixed(3)));
-      batch.update(doc(db, 'workspaces', workspaceId, 'ingredients', d.ingredient.id), {
-        stock: nextStock,
-        updatedAt: serverTimestamp(),
-      });
-      const mutId = makeId('mut');
-      batch.set(doc(db, 'workspaces', workspaceId, 'stockMutations', mutId), {
-        id: mutId,
-        ingredientId: d.ingredient.id,
-        ingredientName: d.ingredient.name,
-        delta: -Number(d.usedStockUnits.toFixed(3)),
-        stockAfter: nextStock,
-        unit: d.ingredient.unit,
-        reason: 'Penjualan kasir',
-        note: transaction.receiptNo,
-        actorName,
-        actorUid,
-        date: transaction.date,
-        createdAtIso: transaction.createdAtIso,
-      });
-    }
+  const dedMap = new Map(deductions.map((d) => [d.ingredient.id, d]));
+  const newMutations: StockMutation[] = [];
 
-    const actId = makeId('act');
-    batch.set(doc(db, 'workspaces', workspaceId, 'activities', actId), {
-      id: actId,
+  const nextIngredients = store.ingredients.map((ing) => {
+    const d = dedMap.get(ing.id);
+    if (!d || d.usedStockUnits <= 0) return ing;
+    const nextStock = Math.max(0, Number((ing.stock - d.usedStockUnits).toFixed(3)));
+    newMutations.push({
+      id: makeId('mut'),
+      ingredientId: ing.id,
+      ingredientName: ing.name,
+      delta: -Number(d.usedStockUnits.toFixed(3)),
+      stockAfter: nextStock,
+      unit: ing.unit,
+      reason: 'Penjualan kasir',
+      note: transaction.receiptNo,
+      actorName,
+      actorUid,
+      date: transaction.date,
+      createdAtIso: transaction.createdAtIso,
+    });
+    return { ...ing, stock: nextStock, updatedAt: nowIso };
+  });
+
+  writeRawStore({
+    ...store,
+    ingredients: nextIngredients,
+    transactions: [transaction, ...store.transactions].slice(0, 250),
+    stockMutations: [...newMutations, ...store.stockMutations].slice(0, 200),
+    activities: pushActivity(store, {
       category: 'kasir',
       title: `Transaksi ${transaction.receiptNo} selesai`,
       detail: `${transaction.customerName} · ${transaction.paymentMethod} · Rp${Math.round(transaction.total).toLocaleString('id-ID')}.`,
@@ -682,51 +892,61 @@ export async function submitPosTransaction(params: {
       actorUid,
       date: transaction.date,
       createdAtIso: transaction.createdAtIso,
-    });
-
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
+    }),
+  });
 }
 
 export async function saveGraphicAsset(params: {
   workspaceId: string;
   asset: GraphicAsset;
 }): Promise<void> {
-  const { workspaceId, asset } = params;
-  const path = `workspaces/${workspaceId}/graphicAssets/${asset.id}`;
-  try {
-    await setDoc(doc(db, 'workspaces', workspaceId, 'graphicAssets', asset.id), {
-      ...asset,
-      svgContent: asset.svgContent.slice(0, 120000),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
+  const { asset } = params;
+  const store = readRawStore();
+  const nowIso = new Date().toISOString();
+  const sanitized: GraphicAsset = {
+    ...asset,
+    svgContent: asset.svgContent.slice(0, 120000),
+    updatedAt: nowIso,
+  };
+  const rest = store.graphicAssets.filter((a) => a.id !== asset.id);
+  writeRawStore({
+    ...store,
+    graphicAssets: [sanitized, ...rest].slice(0, 80),
+  });
 }
 
-export async function deleteGraphicAsset(workspaceId: string, assetId: string): Promise<void> {
-  const path = `workspaces/${workspaceId}/graphicAssets/${assetId}`;
-  try {
-    await deleteDoc(doc(db, 'workspaces', workspaceId, 'graphicAssets', assetId));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, path);
-  }
+export async function deleteGraphicAsset(_workspaceId: string, assetId: string): Promise<void> {
+  const store = readRawStore();
+  writeRawStore({
+    ...store,
+    graphicAssets: store.graphicAssets.filter((a) => a.id !== assetId),
+  });
+}
+
+export async function markTransactionsSynced(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const set = new Set(ids);
+  const store = readRawStore();
+  writeRawStore({
+    ...store,
+    transactions: store.transactions.map((t) =>
+      set.has(t.id) ? { ...t, syncStatus: 'synced' as const } : t
+    ),
+  });
 }
 
 export async function updateWorkspaceSettings(
-  workspaceId: string,
-  updates: { businessName?: string; largeTextDefault?: boolean }
+  _workspaceId: string,
+  updates: { businessName?: string; largeTextDefault?: boolean; autoRestockBudget?: number }
 ): Promise<void> {
-  const path = `workspaces/${workspaceId}`;
-  try {
-    await updateDoc(doc(db, 'workspaces', workspaceId), {
+  const store = readRawStore();
+  if (!store.workspace) return;
+  writeRawStore({
+    ...store,
+    workspace: {
+      ...store.workspace,
       ...updates,
-      updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
+      updatedAt: new Date().toISOString(),
+    },
+  });
 }

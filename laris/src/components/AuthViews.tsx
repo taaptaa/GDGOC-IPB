@@ -3,6 +3,7 @@ import { motion, useMotionValue, useScroll, useSpring, useTransform, AnimatePres
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   Check,
   ChevronDown,
   Lock,
@@ -10,13 +11,15 @@ import {
   Package,
   ShoppingBag,
   TrendingUp,
+  User as UserIcon,
 } from 'lucide-react';
-import { ROLES, ROLE_ORDER, type RoleId } from '../types';
+import { ROLE_ORDER, type RoleId } from '../types';
 import { slugifyId } from '../lib/format';
+import { useLanguage } from '../lib/i18n';
+import type { NewBusinessPayload } from '../lib/workspaceService';
 import {
   AnimatedNumber,
   AtmosphericBackdrop,
-  MagneticButton,
   MaskReveal,
   ScrollReveal,
   SPRING_SNAPPY,
@@ -24,49 +27,77 @@ import {
   SpringButton,
   TiltButton,
 } from './MotionPrimitives';
-import { VoicePosSandbox } from './VoicePosSandbox';
+import { LandingSandbox } from './LandingSandbox';
 
 const CafeDiorama3D = React.lazy(() => import('./CafeDiorama3D'));
 
 const HERO_PANORAMA = '/src/assets/images/hero_fnb_panorama_1798073929849.jpg';
 const BOTTOM_SCENE = '/src/assets/images/scene_bottom_fnb_1798073931050.jpg';
 
-const SHOWCASE_CARDS = [
+interface ShowcaseCardDef {
+  id: string;
+  index: string;
+  titleId: string;
+  titleEn: string;
+  roleId: string;
+  roleEn: string;
+  image: string;
+  descId: string;
+  descEn: string;
+}
+
+const SHOWCASE_CARDS: ShowcaseCardDef[] = [
   {
     id: 'pos',
     index: '01',
-    title: 'Kasir POS Kilat',
-    roleLabel: 'Cashier',
+    titleId: 'Kasir Cepat',
+    titleEn: 'Fast Cashier',
+    roleId: 'Kasir',
+    roleEn: 'Cashier',
     image: '/src/assets/images/card_pos_stylized_1798073931678.jpg',
-    description:
-      'Catat pesanan makan di tempat atau bawa pulang dengan validasi stok resep gabungan real-time, nominal cepat uang tunai, dan cetak struk thermal instan.',
+    descId:
+      'Catat pesanan makan di tempat atau bawa pulang. Stok bahan otomatis terpotong dari resep, pilihan uang pas tersedia, dan struk siap dicetak.',
+    descEn:
+      'Take dine-in or takeaway orders. Recipe stock updates automatically, quick cash buttons speed up checkout, and receipts print cleanly.',
   },
   {
     id: 'inventory',
     index: '02',
-    title: 'Stok & SAK EMKM',
-    roleLabel: 'Supply Chain',
+    titleId: 'Stok & SAK EMKM',
+    titleEn: 'Stock & SAK EMKM',
+    roleId: 'Stok & Pembelian',
+    roleEn: 'Inventory',
     image: '/src/assets/images/card_inventory_stylized_1798073931605.jpg',
-    description:
-      'Pantau sisa bahan baku, estimasi hari habis, saran beli, hingga faktur tunai/kredit yang otomatis membentuk jurnal double-entry seimbang.',
+    descId:
+      'Pantau sisa bahan baku, perkiraan hari habis, saran beli PO, hingga faktur tunai atau kredit yang otomatis membuat jurnal SAK EMKM.',
+    descEn:
+      'Track ingredients, estimated days left, PO restock ideas, and cash or credit invoices that generate balanced SAK EMKM journal entries.',
   },
   {
     id: 'studio',
     index: '03',
-    title: 'Studio Grafis SVG',
-    roleLabel: 'Marketing',
+    titleId: 'Studio Poster Promo',
+    titleEn: 'Promo Poster Studio',
+    roleId: 'Pemasaran',
+    roleEn: 'Marketing',
     image: '/src/assets/images/card_studio_stylized_1798073932525.jpg',
-    description:
-      'Ubah kampanye promosi dan kartu menu jadi desain vektor berlapis: sembunyikan layer, geser urutan, edit teks langsung, restyle warna, lalu ekspor .svg.',
+    descId:
+      'Ubah promo dan kartu menu menjadi poster siap pakai: atur lapisan gambar, ubah teks langsung, ganti warna, salin caption, lalu unduh.',
+    descEn:
+      'Turn promos and menu cards into ready-to-share posters: toggle layers, edit text directly, tweak colors, copy captions, and download.',
   },
   {
     id: 'analytics',
     index: '04',
-    title: 'Analitik & Laba',
-    roleLabel: 'General Manager',
+    titleId: 'Laporan & Laba',
+    titleEn: 'Reports & Profit',
+    roleId: 'Pemilik Usaha',
+    roleEn: 'Business Owner',
     image: '/src/assets/images/card_analytics_stylized_1798073931212.jpg',
-    description:
-      'Ukur omzet, HPP, laba kotor, menu Top Gainer & Top Loser dibanding periode sebelumnya dengan grafik dual-axis tajam siap ekspor CSV.',
+    descId:
+      'Pantau omzet, HPP, laba kotor, menu terlaris, dan menu kurang laris dibanding periode sebelumnya dengan grafik jelas siap unduh CSV.',
+    descEn:
+      'Monitor revenue, COGS (HPP), gross profit, top sellers, and slow items versus the prior period with clear charts and CSV export.',
   },
 ];
 
@@ -88,14 +119,14 @@ export function LarisLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   return (
     <span className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0">
       <span
-        className={`flex items-center justify-center rounded-xl bg-gradient-to-br from-[#F4F7FC] to-[#9AA6C0] text-[#141622] font-display font-extrabold shadow-[0_6px_20px_rgba(238,243,250,0.28)] ${
+        className={`flex items-center justify-center rounded-xl bg-gradient-to-br from-slate-800 to-slate-950 text-white dark:from-[#F4F7FC] dark:to-[#9AA6C0] dark:text-[#141622] font-display font-extrabold shadow-[0_6px_16px_rgba(15,23,42,0.18)] dark:shadow-[0_6px_20px_rgba(238,243,250,0.28)] ${
           size === 'sm' ? 'h-8 w-8 text-sm' : 'h-9 w-9 text-base'
         }`}
       >
         L
       </span>
       <span
-        className={`font-display font-extrabold tracking-tight text-white ${
+        className={`font-display font-extrabold tracking-tight text-slate-900 dark:text-white ${
           size === 'sm' ? 'text-lg' : 'text-xl'
         }`}
       >
@@ -114,7 +145,7 @@ function ShowcaseCarouselCard({
   onSelect,
   onTryNow,
 }: {
-  card: (typeof SHOWCASE_CARDS)[number];
+  card: ShowcaseCardDef;
   offset: number;
   isActive: boolean;
   isSide: boolean;
@@ -122,6 +153,10 @@ function ShowcaseCarouselCard({
   onSelect: () => void;
   onTryNow: () => void;
 }) {
+  const { t } = useLanguage();
+  const title = t(card.titleId, card.titleEn);
+  const roleLabel = t(card.roleId, card.roleEn);
+  const description = t(card.descId, card.descEn);
   const cardRef = useRef<HTMLDivElement>(null);
   const rawRx = useMotionValue(0);
   const rawRy = useMotionValue(0);
@@ -180,13 +215,13 @@ function ShowcaseCarouselCard({
       }}
       className={`spotlight-surface tilt-card-shell absolute w-[290px] sm:w-[320px] rounded-[28px] border p-6 pt-0 flex flex-col justify-between backdrop-blur-2xl transition-colors ${
         isActive
-          ? 'border-white/28 bg-[linear-gradient(135deg,rgba(255,255,255,0.18)_0%,rgba(255,255,255,0.04)_34%,rgba(154,166,192,0.06)_68%,rgba(238,243,250,0.12)_100%),linear-gradient(180deg,rgba(46,52,74,0.56)_0%,rgba(20,22,34,0.72)_100%)] shadow-[0_34px_76px_rgba(0,0,0,0.68),inset_0_1.5px_0_rgba(255,255,255,0.38),inset_1px_0_0_rgba(255,255,255,0.16),inset_0_-1px_0_rgba(154,166,192,0.2)] min-h-[430px]'
-          : 'border-white/14 bg-[linear-gradient(135deg,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0.02)_45%,rgba(154,166,192,0.04)_100%),linear-gradient(180deg,rgba(33,37,54,0.48)_0%,rgba(18,20,30,0.62)_100%)] shadow-[0_20px_50px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.22)] min-h-[380px] cursor-pointer hover:border-white/26'
+          ? 'border-slate-900/14 bg-white/94 shadow-[0_24px_56px_rgba(15,23,42,0.16)] dark:border-white/28 dark:bg-[linear-gradient(135deg,rgba(255,255,255,0.18)_0%,rgba(255,255,255,0.04)_34%,rgba(154,166,192,0.06)_68%,rgba(238,243,250,0.12)_100%),linear-gradient(180deg,rgba(46,52,74,0.56)_0%,rgba(20,22,34,0.72)_100%)] dark:shadow-[0_34px_76px_rgba(0,0,0,0.68),inset_0_1.5px_0_rgba(255,255,255,0.38),inset_1px_0_0_rgba(255,255,255,0.16),inset_0_-1px_0_rgba(154,166,192,0.2)] min-h-[430px]'
+          : 'border-slate-900/10 bg-white/80 shadow-[0_14px_34px_rgba(15,23,42,0.1)] hover:border-slate-900/24 dark:border-white/14 dark:bg-[linear-gradient(135deg,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0.02)_45%,rgba(154,166,192,0.04)_100%),linear-gradient(180deg,rgba(33,37,54,0.48)_0%,rgba(18,20,30,0.62)_100%)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.22)] min-h-[380px] cursor-pointer dark:hover:border-white/26'
       }`}
     >
       <div className="tilt-glare" aria-hidden="true" />
       <div className="relative -mt-20 flex flex-col items-center">
-        <span className="self-end font-mono-num text-sm font-bold text-white/85 pt-2">
+        <span className="self-end font-mono-num text-sm font-bold text-slate-700 dark:text-white/85 pt-2">
           <AnimatedNumber
             value={Number(card.index)}
             formatter={(n) => String(Math.round(n)).padStart(2, '0')}
@@ -204,7 +239,7 @@ function ShowcaseCarouselCard({
         >
           <img
             src={card.image}
-            alt={card.title}
+            alt={title}
             referrerPolicy="no-referrer"
             className="h-full w-full object-contain"
           />
@@ -212,11 +247,11 @@ function ShowcaseCarouselCard({
       </div>
 
       <div className="mt-2 flex-1 flex flex-col justify-end relative z-10">
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#9AA6C0]">
-          {card.roleLabel}
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#9AA6C0]">
+          {roleLabel}
         </p>
-        <h3 className="mt-1 font-display text-2xl font-extrabold text-white">
-          {card.title}
+        <h3 className="mt-1 font-display text-2xl font-extrabold text-slate-900 dark:text-white">
+          {title}
         </h3>
         <AnimatePresence mode="wait">
           {isActive && (
@@ -226,9 +261,9 @@ function ShowcaseCarouselCard({
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.28 }}
-              className="mt-3 text-sm leading-relaxed text-[#BAC4D8]"
+              className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-[#BAC4D8]"
             >
-              {card.description}
+              {description}
             </motion.p>
           )}
         </AnimatePresence>
@@ -240,9 +275,9 @@ function ShowcaseCarouselCard({
               else onSelect();
             }}
             magneticStrength={4}
-            className="btn-glass inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
+            className="btn-glass inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-slate-900 dark:text-white cursor-pointer"
           >
-            <span>{isActive ? 'Coba Sekarang' : 'Lihat Detail'}</span>
+            <span>{isActive ? t('Coba Sekarang', 'Try Now') : t('Lihat Detail', 'View Details')}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </SpringButton>
         </div>
@@ -252,22 +287,25 @@ function ShowcaseCarouselCard({
 }
 
 const LANDING_NAV = [
-  { id: 'cerita', label: 'Tentang' },
-  { id: 'diorama', label: 'Kedai 3D' },
-  { id: 'sandbox', label: 'Sandbox' },
-  { id: 'modul', label: 'Modul Utama' },
-  { id: 'ekosistem', label: 'Ekosistem' },
+  { id: 'cerita', labelId: 'Tentang', labelEn: 'About' },
+  { id: 'diorama', labelId: 'Kedai 3D', labelEn: '3D Café' },
+  { id: 'sandbox', labelId: 'Coba Langsung', labelEn: 'Try Live' },
+  { id: 'modul', labelId: 'Fitur Utama', labelEn: 'Key Features' },
+  { id: 'ekosistem', labelId: 'Ekosistem', labelEn: 'Ecosystem' },
 ];
 
 export function LandingView({
-  onGoogleSignIn,
-  loading,
-  error,
+  onStartSimulation,
+  onEnterDemo,
+  loading = false,
+  error = '',
 }: {
-  onGoogleSignIn: () => void;
-  loading: boolean;
-  error: string;
+  onStartSimulation: () => void;
+  onEnterDemo: (role?: RoleId) => void;
+  loading?: boolean;
+  error?: string;
 }) {
+  const { t } = useLanguage();
   const heroRef = useRef<HTMLDivElement>(null);
   const ceritaRef = useRef<HTMLElement>(null);
   const modulRef = useRef<HTMLElement>(null);
@@ -352,7 +390,7 @@ export function LandingView({
   };
 
   return (
-    <div className="min-h-screen text-white overflow-x-clip">
+    <div className="min-h-screen text-[var(--ink)] overflow-x-clip">
       <AtmosphericBackdrop />
 
       {/* Centered Floating Pill Liquid Glass Navigation Bar with Scroll-Spy & Progress */}
@@ -372,7 +410,7 @@ export function LandingView({
           </a>
           <nav
             onMouseLeave={() => setHoveredNav(null)}
-            className="hidden md:flex items-center gap-0.5 rounded-full bg-white/[0.04] p-1 border border-white/10"
+            className="hidden md:flex items-center gap-0.5 rounded-full bg-slate-900/[0.04] border border-slate-900/10 dark:bg-white/[0.04] p-1 dark:border-white/10"
           >
             {LANDING_NAV.map((item) => {
               const isHov = hoveredNav === item.id;
@@ -382,37 +420,47 @@ export function LandingView({
                   key={item.id}
                   href={`#${item.id}`}
                   onMouseEnter={() => setHoveredNav(item.id)}
-                  className={`relative px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                    isActive ? 'text-[#141622]' : 'text-white/80 hover:text-white'
+                  className={`relative px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? 'text-white dark:text-[#141622]'
+                      : 'text-slate-700 hover:text-slate-900 dark:text-white/80 dark:hover:text-white'
                   }`}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="landing-nav-active-pill"
                       transition={SPRING_SNAPPY}
-                      className="absolute inset-0 -z-10 rounded-full bg-gradient-to-b from-white/95 to-[#CBD5E7]/90 shadow-[0_4px_14px_rgba(238,243,250,0.28)]"
+                      className="absolute inset-0 -z-10 rounded-full bg-slate-900 dark:bg-gradient-to-b dark:from-white/95 dark:to-[#CBD5E7]/90 shadow-sm"
                     />
                   )}
                   {!isActive && isHov && (
                     <motion.span
                       layoutId="landing-nav-hover-pill"
                       transition={SPRING_SNAPPY}
-                      className="absolute inset-0 -z-10 rounded-full bg-white/[0.14] border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+                      className="absolute inset-0 -z-10 rounded-full bg-white shadow-sm border border-slate-900/10 dark:bg-white/[0.14] dark:border-white/20 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
                     />
                   )}
-                  {item.label}
+                  {t(item.labelId, item.labelEn)}
                 </a>
               );
             })}
           </nav>
-          <MagneticButton
-            disabled={loading}
-            magneticStrength={7}
-            onClick={onGoogleSignIn}
-            className="inline-flex items-center gap-2 rounded-full btn-coral px-5 py-2 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
-          >
-            {loading ? 'Menghubungkan…' : 'Masuk'}
-          </MagneticButton>
+          <div className="flex items-center gap-2 shrink-0">
+            <SpringButton
+              disabled={loading}
+              onClick={() => onEnterDemo('owner')}
+              className="hidden sm:inline-flex items-center gap-1.5 btn-glass rounded-full px-4 py-2 text-xs font-bold text-slate-900 dark:text-white cursor-pointer whitespace-nowrap disabled:opacity-60"
+            >
+              {t('Coba Demo', 'Quick Demo')}
+            </SpringButton>
+            <SpringButton
+              disabled={loading}
+              onClick={onStartSimulation}
+              className="inline-flex items-center gap-2 rounded-full btn-coral px-5 py-2 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+            >
+              {loading ? t('Menyiapkan…', 'Loading…') : t('Mulai', 'Start')}
+            </SpringButton>
+          </div>
           <motion.span
             style={{ scaleX: smoothPageProgress }}
             aria-hidden="true"
@@ -435,11 +483,11 @@ export function LandingView({
             src={HERO_PANORAMA}
             alt="Panorama pusat kuliner UMKM F&B Laris"
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-bottom saturate-[0.65] brightness-[0.82] contrast-[1.06]"
+            className="h-full w-full object-cover object-bottom saturate-[0.82] brightness-[1.02] dark:saturate-[0.65] dark:brightness-[0.82] contrast-[1.06]"
           />
-          {/* Deep Navy atmospheric scrim & horizon blend for scroll dive */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#090B12]/68 via-[#141622]/22 to-[#0C0D16]" />
-          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0B0C14] via-[#0B0C14]/88 to-transparent" />
+          {/* Theme-aware atmospheric scrim & horizon blend */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#F4F7FC]/82 via-[#EEF3FA]/42 to-[#F3F6FB] dark:from-[#090B12]/68 dark:via-[#141622]/22 dark:to-[#0C0D16]" />
+          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#F3F6FB] via-[#F3F6FB]/88 dark:from-[#0B0C14] dark:via-[#0B0C14]/88 to-transparent" />
         </motion.div>
 
         <motion.div
@@ -447,27 +495,40 @@ export function LandingView({
           className="relative z-10 mt-[15vh] sm:mt-[17vh] flex max-w-4xl flex-col items-center px-6 text-center will-change-transform"
         >
           <MaskReveal trigger="mount" duration={0.8} delay={0.05}>
-            <h1 className="font-display text-6xl font-extrabold tracking-[0.06em] text-white drop-shadow-[0_12px_36px_rgba(0,0,0,0.65)] sm:text-8xl">
+            <h1 className="font-display text-6xl font-extrabold tracking-[0.06em] text-slate-900 drop-shadow-[0_4px_24px_rgba(255,255,255,0.85)] dark:text-white dark:drop-shadow-[0_12px_36px_rgba(0,0,0,0.65)] sm:text-8xl">
               LARIS
             </h1>
           </MaskReveal>
           <MaskReveal trigger="mount" duration={0.75} delay={0.18}>
-            <p className="mt-3 max-w-xl text-balance text-lg font-medium text-[#E2E8F4] drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)] sm:text-2xl">
-              Platform Operasional UMKM F&amp;B Terpadu
+            <p className="mt-3 max-w-xl text-balance text-lg font-medium text-slate-800 drop-shadow-[0_2px_12px_rgba(255,255,255,0.9)] dark:text-[#E2E8F4] dark:drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)] sm:text-2xl">
+              {t(
+                'Aplikasi Pengelola Usaha Kuliner & F&B Terpadu',
+                'All-in-One Operations App for Food & Beverage Businesses'
+              )}
             </p>
           </MaskReveal>
           <MaskReveal trigger="mount" duration={0.7} delay={0.3}>
             <div className="mt-7 flex flex-col items-center gap-3">
-              <MagneticButton
-                disabled={loading}
-                magneticStrength={9}
-                onClick={onGoogleSignIn}
-                className="rounded-lg btn-coral px-8 py-3.5 text-sm font-extrabold uppercase tracking-wider cursor-pointer disabled:opacity-60 whitespace-nowrap"
-              >
-                {loading ? 'Membuka Google…' : 'Mulai Sekarang'}
-              </MagneticButton>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <SpringButton
+                  disabled={loading}
+                  onClick={() => onEnterDemo('owner')}
+                  className="rounded-lg btn-coral px-7 py-3.5 text-sm font-extrabold uppercase tracking-wider cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                >
+                  {loading
+                    ? t('Menyiapkan…', 'Loading…')
+                    : t('Coba Demo Tanpa Masuk', 'Try Demo Without Login')}
+                </SpringButton>
+                <SpringButton
+                  disabled={loading}
+                  onClick={onStartSimulation}
+                  className="btn-glass rounded-lg px-6 py-3.5 text-sm font-bold text-slate-900 dark:text-white cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                >
+                  {t('Pilih Peran', 'Choose Role')}
+                </SpringButton>
+              </div>
               {error && (
-                <p className="max-w-md rounded-xl border border-[#FB7185]/40 bg-[#141622]/90 px-4 py-2 text-xs text-[#FECDD3] backdrop-blur-md">
+                <p className="max-w-md rounded-xl border border-rose-500/40 bg-white/95 text-rose-800 dark:border-[#FB7185]/40 dark:bg-[#141622]/90 px-4 py-2 text-xs dark:text-[#FECDD3] backdrop-blur-md">
                   {error}
                 </p>
               )}
@@ -479,55 +540,55 @@ export function LandingView({
           href="#cerita"
           animate={{ y: [0, 8, 0] }}
           transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
-          className="absolute bottom-7 z-10 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-white/80 hover:text-white"
+          className="absolute bottom-7 z-10 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-slate-700 hover:text-slate-900 dark:text-white/80 dark:hover:text-white"
         >
-          Jelajahi
+          {t('Jelajahi', 'Explore')}
           <ChevronDown className="h-4 w-4" />
         </motion.a>
       </section>
 
-      {/* Scene 2: Bold Centered Story Manifesto in the Depths with Parallax */}
+      {/* Scene 2: Bold Centered Story Manifesto with Parallax */}
       <section
         id="cerita"
         ref={ceritaRef}
-        className="relative overflow-hidden px-6 py-24 sm:py-32"
-        style={{
-          background: 'linear-gradient(180deg, #0B0C14 0%, #141622 100%)',
-        }}
+        className="relative overflow-hidden px-6 py-24 sm:py-32 bg-gradient-to-b from-[#F3F6FB] to-[#E8EEF7] dark:from-[#0B0C14] dark:to-[#141622]"
       >
         <motion.div
           style={{ y: ceritaGlowY }}
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 -z-0 h-[320px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#38BDF8]/10 blur-[110px] will-change-transform"
+          className="pointer-events-none absolute left-1/2 top-1/2 -z-0 h-[320px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400/15 dark:bg-[#38BDF8]/10 blur-[110px] will-change-transform"
         />
         <motion.div
           style={{ y: ceritaTextY }}
           className="relative z-10 mx-auto max-w-4xl text-center will-change-transform"
         >
           <MaskReveal duration={0.6}>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#8290AC]">
-              Visi Laris
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-600 dark:text-[#CBD5E1]">
+              {t('Tujuan Laris', 'Our Purpose')}
             </p>
           </MaskReveal>
           <MaskReveal duration={0.8} delay={0.1}>
-            <h2 className="mt-5 text-balance font-display text-2xl font-bold leading-snug text-white sm:text-4xl lg:text-[2.6rem]">
-              Membangun usaha kuliner bukan hanya soal resep lezat. Cerita kami menghubungkan{' '}
-              <span className="text-[#9AA6C0]">kasir, stok, jurnal &amp; promosi</span> dalam satu ritme kerja yang presisi.
+            <h2 className="mt-5 text-balance font-display text-2xl font-bold leading-snug text-slate-900 dark:text-white sm:text-4xl lg:text-[2.6rem]">
+              {t('Membangun usaha kuliner bukan hanya soal rasa yang enak. Laris menyatukan ', 'Running a food business is more than great recipes. Laris connects ')}
+              <span className="text-slate-500 dark:text-[#9AA6C0]">
+                {t('kasir, stok, laporan & promosi', 'cashier, stock, reports & promos')}
+              </span>
+              {t(' dalam satu alur kerja yang mudah dipahami.', ' in one simple daily flow.')}
             </h2>
           </MaskReveal>
           <MaskReveal duration={0.65} delay={0.22}>
             <a
               href="#modul"
-              className="mt-8 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#BAC4D8] hover:text-white transition-colors"
+              className="mt-8 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-slate-600 hover:text-slate-900 dark:text-[#BAC4D8] dark:hover:text-white transition-colors"
             >
-              Lihat Modul
+              {t('Lihat Fitur', 'See Features')}
               <ChevronDown className="h-3.5 w-3.5" />
             </a>
           </MaskReveal>
         </motion.div>
       </section>
 
-      {/* Interactive 3D Isometric Cafe Diorama (Three.js, lazy-loaded) */}
+      {/* Scene 2.2: Interactive 3D Isometric Cafe Diorama (4 Core Laris Modules) */}
       <Suspense
         fallback={
           <section
@@ -543,20 +604,17 @@ export function LandingView({
           </section>
         }
       >
-        <CafeDiorama3D onSignIn={onGoogleSignIn} />
+        <CafeDiorama3D onSignIn={() => onEnterDemo('owner')} />
       </Suspense>
 
-      {/* Interactive Zero-Login Sandbox: Voice POS & Offline-First */}
-      <VoicePosSandbox onSignIn={onGoogleSignIn} />
+      {/* Scene 2.5: Interactive Zero-Login Sandbox Preview */}
+      <LandingSandbox onEnterDemo={onEnterDemo} />
 
       {/* Scene 3: Signature 3D Floating Breakout Card Carousel with Parallax & Tilt */}
       <section
         id="modul"
         ref={modulRef}
-        className="relative overflow-hidden py-20 sm:py-28"
-        style={{
-          background: 'linear-gradient(180deg, #141622 0%, #1C1C28 52%, #141622 100%)',
-        }}
+        className="relative overflow-hidden py-20 sm:py-28 bg-gradient-to-b from-[#F3F6FB] via-[#E8EEF7] to-[#F3F6FB] dark:from-[#141622] dark:via-[#1C1C28] dark:to-[#141622]"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <motion.div
@@ -577,19 +635,19 @@ export function LandingView({
                   isSide={isSide}
                   isVisible={isVisible}
                   onSelect={() => setActiveIdx(idx)}
-                  onTryNow={onGoogleSignIn}
+                  onTryNow={onStartSimulation}
                 />
               );
             })}
           </motion.div>
 
-          <ScrollReveal delay={0.1} className="mt-6 flex flex-wrap items-center justify-between gap-4 max-w-4xl mx-auto">
+          <ScrollReveal duration={0.18} className="mt-6 flex flex-wrap items-center justify-between gap-4 max-w-4xl mx-auto">
             <SpringButton
               onClick={goPrev}
               className="inline-flex items-center gap-2 rounded-full btn-coral px-5 py-2.5 text-sm font-bold cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="h-4 w-4" />
-              Sebelumnya
+              {t('Sebelumnya', 'Previous')}
             </SpringButton>
 
             <div className="flex items-center gap-2">
@@ -597,15 +655,15 @@ export function LandingView({
                 <button
                   key={c.id}
                   type="button"
-                  aria-label={`Tampilkan kartu ${c.index}`}
+                  aria-label={`${t('Tampilkan kartu', 'Show card')} ${c.index}`}
                   onClick={() => setActiveIdx(idx)}
-                  className="relative h-2 w-10 rounded-full bg-white/20 overflow-hidden cursor-pointer"
+                  className="relative h-2 w-10 rounded-full bg-slate-900/15 dark:bg-white/20 overflow-hidden cursor-pointer"
                 >
                   {idx === activeIdx && (
                     <motion.span
                       layoutId="carousel-progress-dot"
                       transition={SPRING_SNAPPY}
-                      className="absolute inset-0 rounded-full bg-gradient-to-r from-[#EEF3FA] to-[#9AA6C0] shadow-[0_0_12px_rgba(238,243,250,0.5)]"
+                      className="absolute inset-0 rounded-full bg-slate-900 dark:bg-gradient-to-r dark:from-[#EEF3FA] dark:to-[#9AA6C0] dark:shadow-[0_0_12px_rgba(238,243,250,0.5)]"
                     />
                   )}
                 </button>
@@ -616,7 +674,7 @@ export function LandingView({
               onClick={goNext}
               className="inline-flex items-center gap-2 rounded-full btn-coral px-5 py-2.5 text-sm font-bold cursor-pointer whitespace-nowrap"
             >
-              Berikutnya
+              {t('Berikutnya', 'Next')}
               <ArrowRight className="h-4 w-4" />
             </SpringButton>
           </ScrollReveal>
@@ -635,11 +693,11 @@ export function LandingView({
         >
           <img
             src={BOTTOM_SCENE}
-            alt="Ekosistem operasional kuliner modern Laris"
+            alt="Ekosistem usaha kuliner modern Laris"
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-bottom saturate-[0.55] brightness-[0.7] contrast-[1.08]"
+            className="h-full w-full object-cover object-bottom saturate-[0.75] brightness-[1.0] dark:saturate-[0.55] dark:brightness-[0.7] contrast-[1.06]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#141622] via-[#1C1C28]/65 to-[#090B12]/55" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#F3F6FB] via-[#F3F6FB]/76 to-[#E8EEF7]/68 dark:from-[#141622] dark:via-[#1C1C28]/65 dark:to-[#090B12]/55" />
         </motion.div>
 
         <motion.div
@@ -647,31 +705,33 @@ export function LandingView({
           className="relative z-10 mx-auto max-w-3xl px-6 text-center will-change-transform"
         >
           <MaskReveal duration={0.8}>
-            <h2 className="text-balance font-display text-3xl font-extrabold text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.8)] sm:text-5xl">
-              Ekosistem Kuliner Modern
+            <h2 className="text-balance font-display text-3xl font-extrabold text-slate-900 dark:text-white dark:drop-shadow-[0_6px_24px_rgba(0,0,0,0.8)] sm:text-5xl">
+              {t('Ekosistem Kuliner Modern', 'Modern Food Business Ecosystem')}
             </h2>
           </MaskReveal>
           <MaskReveal duration={0.75} delay={0.12}>
-            <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-[#CBD5E7] sm:text-base drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
-              Mulai dari restoran cepat saji, warung makan modern, bakery, minuman kekinian, hingga katering—setiap anggota tim masuk dengan 1 peran permanen dan langsung terhubung secara real-time di cloud.
+            <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-700 dark:text-[#CBD5E7] sm:text-base dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
+              {t(
+                'Cocok untuk kedai kopi, rumah makan, toko roti, minuman kekinian, hingga katering — setiap anggota tim punya peran jelas dan seluruh data tersimpan rapi di browser.',
+                'Built for coffee shops, eateries, bakeries, beverage stands, and catering — every teammate has a clear role with data saved neatly in your browser.'
+              )}
             </p>
           </MaskReveal>
           <MaskReveal duration={0.68} delay={0.22}>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-              <MagneticButton
+              <SpringButton
                 disabled={loading}
-                magneticStrength={9}
-                onClick={onGoogleSignIn}
+                onClick={() => onEnterDemo('owner')}
                 className="inline-flex items-center gap-2 rounded-full btn-coral px-6 py-3 text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
               >
-                Masuk dengan Google
+                {t('Coba Demo Tanpa Masuk', 'Try Demo Without Login')}
                 <ArrowRight className="h-4 w-4" />
-              </MagneticButton>
+              </SpringButton>
               <a
-                href="#modul"
-                className="btn-glass inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white whitespace-nowrap"
+                href="#sandbox"
+                className="btn-glass inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-slate-900 dark:text-white whitespace-nowrap"
               >
-                Lihat 4 Modul
+                {t('Coba Langsung', 'Try Live')}
               </a>
             </div>
           </MaskReveal>
@@ -681,216 +741,649 @@ export function LandingView({
   );
 }
 
+const BUSINESS_TYPES_ID = [
+  'Kedai Kopi / Kafe',
+  'Rumah Makan / Resto',
+  'Toko Roti / Bakery',
+  'Minuman Kekinian',
+  'Katering',
+  'Usaha Kuliner Lainnya',
+];
+
+const BUSINESS_TYPES_EN = [
+  'Coffee Shop / Cafe',
+  'Restaurant / Eatery',
+  'Bakery / Pastry',
+  'Beverage Stall',
+  'Catering',
+  'Other Food Business',
+];
+
+const OWNER_TITLES_ID = ['Pemilik Tunggal', 'Co-Founder / Mitra', 'Pengelola Utama'];
+const OWNER_TITLES_EN = ['Sole Owner', 'Co-Founder / Partner', 'Managing Director'];
+
 export function RoleRegistrationView({
-  email,
-  initialName,
+  initialName = '',
+  existingWorkspaceName = '',
+  existingWorkspaceCode = '',
   onSubmit,
-  onSignOut,
+  onRegisterBusiness,
+  onBack,
   submitting,
   error,
 }: {
-  email: string;
-  initialName: string;
+  initialName?: string;
+  existingWorkspaceName?: string;
+  existingWorkspaceCode?: string;
   onSubmit: (data: {
     displayName: string;
     role: RoleId;
-    mode: 'create' | 'join';
     workspaceName: string;
     workspaceCode: string;
   }) => Promise<void>;
-  onSignOut: () => void;
+  onRegisterBusiness: (payload: NewBusinessPayload) => Promise<void>;
+  onBack: () => void;
   submitting: boolean;
   error: string;
 }) {
+  const { lang, t, roleText } = useLanguage();
+  const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
   const [selectedRole, setSelectedRole] = useState<RoleId>('owner');
-  const [displayName, setDisplayName] = useState(initialName || email.split('@')[0] || '');
-  const [workspaceName, setWorkspaceName] = useState('Dapur Nusantara');
-  const [workspaceCode, setWorkspaceCode] = useState('dapur-nusantara');
+  const [displayName, setDisplayName] = useState(initialName || t('Pengguna Demo', 'Demo User'));
+  const [workspaceName, setWorkspaceName] = useState(existingWorkspaceName || 'Dapur Nusantara');
+  const [workspaceCode, setWorkspaceCode] = useState(existingWorkspaceCode || 'dapur-nusantara');
+
+  // Business registration state (company + owner info)
+  const businessTypes = lang === 'en' ? BUSINESS_TYPES_EN : BUSINESS_TYPES_ID;
+  const ownerTitles = lang === 'en' ? OWNER_TITLES_EN : OWNER_TITLES_ID;
+  const [bizName, setBizName] = useState('');
+  const [bizType, setBizType] = useState(BUSINESS_TYPES_ID[0]);
+  const [bizYear, setBizYear] = useState(String(new Date().getFullYear()));
+  const [bizPhone, setBizPhone] = useState('');
+  const [bizEmail, setBizEmail] = useState('');
+  const [bizCity, setBizCity] = useState('');
+  const [bizAddress, setBizAddress] = useState('');
+  const [bizNib, setBizNib] = useState('');
+  const [ownerName, setOwnerName] = useState('');
+  const [ownerTitle, setOwnerTitle] = useState(OWNER_TITLES_ID[0]);
+  const [ownerPhone, setOwnerPhone] = useState('');
+  const [ownerEmail, setOwnerEmail] = useState('');
+  const [loadSampleData, setLoadSampleData] = useState(true);
+  const [formError, setFormError] = useState('');
 
   const isOwner = selectedRole === 'owner';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
     await onSubmit({
-      displayName: displayName.trim(),
+      displayName: displayName.trim() || t('Pengguna Demo', 'Demo User'),
       role: selectedRole,
-      mode: isOwner ? 'create' : 'join',
-      workspaceName: workspaceName.trim(),
-      workspaceCode: slugifyId(isOwner ? workspaceCode || workspaceName : workspaceCode, 'ruang-usaha'),
+      workspaceName: workspaceName.trim() || 'Dapur Nusantara',
+      workspaceCode: slugifyId(workspaceCode || workspaceName, 'dapur-nusantara'),
+    });
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+
+    if (bizName.trim().length < 2) {
+      setFormError(t('Nama usaha wajib diisi (minimal 2 karakter).', 'Business name is required (min 2 characters).'));
+      return;
+    }
+    if (!bizCity.trim() || !bizAddress.trim()) {
+      setFormError(t('Kota dan alamat lengkap usaha wajib diisi.', 'City and full business address are required.'));
+      return;
+    }
+    if (bizPhone.trim().length < 8) {
+      setFormError(t('Nomor telepon / WhatsApp usaha belum valid.', 'Please enter a valid business phone / WhatsApp number.'));
+      return;
+    }
+    if (ownerName.trim().length < 2) {
+      setFormError(t('Nama lengkap pemilik wajib diisi.', 'Owner full name is required.'));
+      return;
+    }
+    if (ownerPhone.trim().length < 8) {
+      setFormError(t('Nomor HP / WhatsApp pemilik belum valid.', 'Please enter a valid owner phone / WhatsApp number.'));
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail.trim())) {
+      setFormError(t('Alamat email pemilik belum valid.', 'Please enter a valid owner email address.'));
+      return;
+    }
+
+    await onRegisterBusiness({
+      businessName: bizName.trim(),
+      businessType: bizType,
+      establishedYear: bizYear.trim(),
+      businessPhone: bizPhone.trim(),
+      businessEmail: bizEmail.trim(),
+      businessCity: bizCity.trim(),
+      businessAddress: bizAddress.trim(),
+      nibOrLegal: bizNib.trim(),
+      ownerName: ownerName.trim(),
+      ownerTitle,
+      ownerPhone: ownerPhone.trim(),
+      ownerEmail: ownerEmail.trim(),
+      loadSampleData,
     });
   };
 
   return (
-    <div className="min-h-screen px-5 py-8 sm:px-8 text-white">
+    <div className="min-h-screen px-5 py-8 sm:px-8 text-[var(--ink)]">
       <AtmosphericBackdrop />
       <div className="mx-auto max-w-5xl">
         <div className="flex items-center justify-between gap-4">
           <LarisLogo />
           <button
             type="button"
-            onClick={onSignOut}
-            className="text-sm font-semibold text-[var(--ink-secondary)] hover:text-white cursor-pointer"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-secondary)] hover:text-slate-900 dark:hover:text-white cursor-pointer"
           >
-            Keluar akun
+            <ArrowLeft className="h-4 w-4" />
+            {t('Kembali', 'Back')}
           </button>
         </div>
 
         <MaskReveal trigger="mount" duration={0.62} className="mt-8">
           <SpotlightCard className="surface p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/12 pb-5">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-[#9AA6C0]">
-                  Pendaftaran Akun Baru
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-900/10 dark:border-white/12 pb-5">
+              <div className="max-w-xl">
+                <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-[#9AA6C0]">
+                  {t('Simulasi Lokal di Browser', 'Local Browser Simulation')}
                 </p>
-                <h1 className="mt-1 text-2xl font-extrabold text-white">
-                  Pilih satu jabatan permanen Anda
+                <h1 className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
+                  {authTab === 'login'
+                    ? t('Isi nama dan pilih peran Anda', 'Enter your name and pick a role')
+                    : t('Daftarkan Usaha UMKM Baru', 'Register a New Business')}
                 </h1>
                 <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-                  Terhubung sebagai <span className="font-semibold text-white">{email}</span>
+                  {authTab === 'login'
+                    ? t(
+                        'Langsung jalan di browser tanpa koneksi luar. Belum punya usaha terdaftar? Pilih tab Daftar Usaha Baru.',
+                        'Runs directly in your browser with no external database. New business? Switch to Register Business.'
+                      )
+                    : t(
+                        'Lengkapi informasi perusahaan dan data pemilik untuk menyiapkan ruang usaha baru di browser ini.',
+                        'Fill in company and owner information to set up your new business space in this browser.'
+                      )}
                 </p>
               </div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FBBF24]">
-              <Lock className="h-3.5 w-3.5" />
-              Dikunci permanen setelah disimpan
-            </div>
-          </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {ROLE_ORDER.map((roleId) => {
-                const role = ROLES[roleId];
-                const Icon = ROLE_ICONS[roleId];
-                const active = selectedRole === roleId;
-                return (
-                  <TiltButton
-                    key={roleId}
-                    type="button"
-                    maxTilt={4.5}
-                    onClick={() => setSelectedRole(roleId)}
-                    className={`flex flex-col items-start rounded-2xl border p-4 text-left backdrop-blur-2xl transition-colors cursor-pointer overflow-hidden ${
-                      active
-                        ? 'border-white/50 bg-[linear-gradient(135deg,rgba(255,255,255,0.2)_0%,rgba(154,166,192,0.14)_45%,rgba(28,28,40,0.68)_100%)] shadow-[0_18px_42px_rgba(238,243,250,0.14),inset_0_1.5px_0_rgba(255,255,255,0.45)]'
-                        : 'border-white/14 bg-[linear-gradient(135deg,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0.02)_60%,rgba(20,22,34,0.45)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:border-white/28'
-                    }`}
-                  >
-                    <div className="w-full flex items-center justify-between">
-                      <div
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl ${
-                          active ? 'btn-coral' : 'bg-white/10 text-white'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      {active && (
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EEF3FA] text-[#141622]">
-                          <Check className="h-3.5 w-3.5" />
-                        </span>
-                      )}
-                    </div>
-                    <div className="mx-auto my-2 h-24 w-24 overflow-hidden img-blend-mask">
-                      <img
-                        src={ROLE_CARD_IMAGES[roleId]}
-                        alt={role.title}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-contain"
+              <div
+                role="tablist"
+                aria-label={t('Pilih mode masuk', 'Choose entry mode')}
+                className="inline-flex items-center gap-1 rounded-full floating-pill p-1 shrink-0"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authTab === 'login'}
+                  onClick={() => {
+                    setAuthTab('login');
+                    setFormError('');
+                  }}
+                  className={`rounded-full px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    authTab === 'login'
+                      ? 'btn-coral'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-[#BAC4D8] dark:hover:text-white'
+                  }`}
+                >
+                  {t('Masuk Simulasi', 'Sign In')}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authTab === 'register'}
+                  onClick={() => {
+                    setAuthTab('register');
+                    setFormError('');
+                  }}
+                  className={`rounded-full px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    authTab === 'register'
+                      ? 'btn-coral'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-[#BAC4D8] dark:hover:text-white'
+                  }`}
+                >
+                  {t('Daftar Usaha Baru', 'Register Business')}
+                </button>
+              </div>
+            </div>
+
+            <AnimatePresence mode="wait">
+              {authTab === 'login' ? (
+                <motion.form
+                  key="tab-login"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                  onSubmit={handleSubmit}
+                  className="mt-6 space-y-6"
+                >
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {ROLE_ORDER.map((roleId) => {
+                      const role = roleText(roleId);
+                      const Icon = ROLE_ICONS[roleId];
+                      const active = selectedRole === roleId;
+                      return (
+                        <TiltButton
+                          key={roleId}
+                          type="button"
+                          maxTilt={4.5}
+                          onClick={() => setSelectedRole(roleId)}
+                          className={`flex flex-col items-start rounded-2xl border p-4 text-left backdrop-blur-2xl transition-colors cursor-pointer overflow-hidden ${
+                            active
+                              ? 'border-slate-900/45 bg-slate-900/[0.05] shadow-[0_14px_32px_rgba(15,23,42,0.12)] dark:border-white/50 dark:bg-[linear-gradient(135deg,rgba(255,255,255,0.2)_0%,rgba(154,166,192,0.14)_45%,rgba(28,28,40,0.68)_100%)] dark:shadow-[0_18px_42px_rgba(238,243,250,0.14),inset_0_1.5px_0_rgba(255,255,255,0.45)]'
+                              : 'border-slate-900/12 bg-white/75 hover:border-slate-900/26 dark:border-white/14 dark:bg-[linear-gradient(135deg,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0.02)_60%,rgba(20,22,34,0.45)_100%)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] dark:hover:border-white/28'
+                          }`}
+                        >
+                          <div className="w-full flex items-center justify-between">
+                            <div
+                              className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                                active ? 'btn-coral' : 'bg-slate-900/[0.08] text-slate-900 dark:bg-white/10 dark:text-white'
+                              }`}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </div>
+                            {active && (
+                              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-white dark:bg-[#EEF3FA] dark:text-[#141622]">
+                                <Check className="h-3.5 w-3.5" />
+                              </span>
+                            )}
+                          </div>
+                          <div className="mx-auto my-2 h-24 w-24 overflow-hidden img-blend-mask">
+                            <img
+                              src={ROLE_CARD_IMAGES[roleId]}
+                              alt={role.title}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-contain"
+                            />
+                          </div>
+                          <span className="font-display text-sm font-bold text-slate-900 dark:text-white">{role.title}</span>
+                          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#9AA6C0]">{role.subtitle}</p>
+                          <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                            {role.description}
+                          </p>
+                        </TiltButton>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                        {t('Nama Anda', 'Your name')}
+                      </label>
+                      <input
+                        required
+                        minLength={2}
+                        maxLength={120}
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
                       />
                     </div>
-                    <span className="font-display text-sm font-bold text-white">{role.title}</span>
-                    <p className="mt-0.5 text-[11px] text-[#9AA6C0]">{role.subtitle}</p>
-                    <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                      {role.description}
+
+                    {isOwner ? (
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Nama usaha kuliner', 'Business name')}
+                        </label>
+                        <input
+                          required
+                          minLength={2}
+                          maxLength={100}
+                          value={workspaceName}
+                          onChange={(e) => {
+                            setWorkspaceName(e.target.value);
+                            setWorkspaceCode(slugifyId(e.target.value, 'dapur-nusantara'));
+                          }}
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Usaha yang sedang aktif', 'Active business space')}
+                        </label>
+                        <div className="w-full rounded-xl border border-slate-900/12 bg-slate-900/[0.04] text-slate-700 dark:border-white/12 dark:bg-white/[0.04] px-3.5 py-2.5 text-sm dark:text-[#CBD5E7]">
+                          {existingWorkspaceName || workspaceName}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {(formError || error) && (
+                    <p className="rounded-xl border border-rose-500/35 bg-[var(--danger-soft)] px-4 py-2.5 text-sm text-rose-800 dark:border-[#FB7185]/40 dark:text-[#FECDD3]">
+                      {formError || error}
                     </p>
-                  </TiltButton>
-                );
-              })}
-            </div>
+                  )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
-                  Nama tampilan
-                </label>
-                <input
-                  required
-                  minLength={2}
-                  maxLength={120}
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
-                />
-              </div>
-
-              {isOwner ? (
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
-                    Nama usaha F&amp;B
-                  </label>
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={100}
-                    value={workspaceName}
-                    onChange={(e) => {
-                      setWorkspaceName(e.target.value);
-                      setWorkspaceCode(slugifyId(e.target.value, 'ruang-usaha'));
-                    }}
-                    className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
-                  />
-                </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-900/10 dark:border-white/10">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+                      <Lock className="h-3.5 w-3.5 text-slate-500 dark:text-[#9AA6C0] shrink-0" />
+                      <span>
+                        {t('Belum punya akun usaha UMKM?', "Don't have a business account yet?")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthTab('register');
+                          setFormError('');
+                        }}
+                        className="font-bold text-slate-900 dark:text-[#EEF3FA] underline underline-offset-4 hover:text-[#D97706] dark:hover:text-[#F4A261] cursor-pointer"
+                      >
+                        {t('Daftar Usaha Baru', 'Register Business')}
+                      </button>
+                    </div>
+                    <SpringButton
+                      type="submit"
+                      disabled={submitting}
+                      className="inline-flex items-center gap-2 rounded-xl btn-coral px-6 py-3 text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
+                    >
+                      {submitting
+                        ? t('Menyiapkan…', 'Loading…')
+                        : t(
+                            `Masuk sebagai ${roleText(selectedRole).shortLabel}`,
+                            `Enter as ${roleText(selectedRole).shortLabel}`
+                          )}
+                      <ArrowRight className="h-4 w-4" />
+                    </SpringButton>
+                  </div>
+                </motion.form>
               ) : (
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
-                    Kode ruang usaha (dari Owner)
+                <motion.form
+                  key="tab-register"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                  onSubmit={handleRegisterSubmit}
+                  className="mt-6 space-y-6"
+                >
+                  {/* Section 1: Company / Business Information */}
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900/[0.06] text-slate-900 dark:bg-white/10 dark:text-[#EEF3FA]">
+                        <Building2 className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                          {t('Informasi Usaha / Perusahaan', 'Company / Business Information')}
+                        </h2>
+                        <p className="text-xs text-[var(--ink-muted)]">
+                          {t(
+                            'Identitas brand dan lokasi operasional usaha kuliner Anda.',
+                            'Your food business brand identity and operating location.'
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="sm:col-span-2 lg:col-span-1">
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Nama Usaha / Brand *', 'Business / Brand Name *')}
+                        </label>
+                        <input
+                          required
+                          minLength={2}
+                          maxLength={100}
+                          value={bizName}
+                          onChange={(e) => setBizName(e.target.value)}
+                          placeholder={t('Contoh: Kopi Senja Bogor', 'e.g., Sunset Coffee House')}
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Jenis Usaha *', 'Business Type *')}
+                        </label>
+                        <select
+                          value={bizType}
+                          onChange={(e) => setBizType(e.target.value)}
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
+                        >
+                          {businessTypes.map((bt) => (
+                            <option key={bt} value={bt}>
+                              {bt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Tahun Berdiri', 'Year Established')}
+                        </label>
+                        <input
+                          type="number"
+                          min={1950}
+                          max={new Date().getFullYear()}
+                          value={bizYear}
+                          onChange={(e) => setBizYear(e.target.value)}
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm font-mono-num outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('No. Telepon / WA Usaha *', 'Business Phone / WhatsApp *')}
+                        </label>
+                        <input
+                          required
+                          type="tel"
+                          maxLength={30}
+                          value={bizPhone}
+                          onChange={(e) => setBizPhone(e.target.value)}
+                          placeholder="0812-3456-7890"
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm font-mono-num outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Email Usaha (opsional)', 'Business Email (optional)')}
+                        </label>
+                        <input
+                          type="email"
+                          maxLength={120}
+                          value={bizEmail}
+                          onChange={(e) => setBizEmail(e.target.value)}
+                          placeholder="halo@usahamu.id"
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Kota / Kabupaten *', 'City / Regency *')}
+                        </label>
+                        <input
+                          required
+                          maxLength={80}
+                          value={bizCity}
+                          onChange={(e) => setBizCity(e.target.value)}
+                          placeholder={t('Contoh: Bogor', 'e.g., Bogor')}
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Alamat Lengkap Usaha *', 'Full Business Address *')}
+                        </label>
+                        <input
+                          required
+                          maxLength={240}
+                          value={bizAddress}
+                          onChange={(e) => setBizAddress(e.target.value)}
+                          placeholder={t(
+                            'Jl. Pajajaran No. 12, Kec. Bogor Tengah',
+                            '12 Main Street, Central District'
+                          )}
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('NIB / Izin Usaha (opsional)', 'Business Permit / NIB (optional)')}
+                        </label>
+                        <input
+                          maxLength={60}
+                          value={bizNib}
+                          onChange={(e) => setBizNib(e.target.value)}
+                          placeholder={t('Contoh: 1234567890123', 'e.g., 1234567890123')}
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm font-mono-num outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 2: Owner Information */}
+                  <div className="space-y-4 border-t border-slate-900/10 dark:border-white/10 pt-5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900/[0.06] text-slate-900 dark:bg-white/10 dark:text-[#EEF3FA]">
+                        <UserIcon className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                          {t('Informasi Pemilik Usaha', 'Owner Information')}
+                        </h2>
+                        <p className="text-xs text-[var(--ink-muted)]">
+                          {t(
+                            'Data penanggung jawab utama yang otomatis masuk sebagai Pemilik Usaha.',
+                            'Primary contact details who will sign in automatically as Business Owner.'
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Nama Lengkap Pemilik *', 'Owner Full Name *')}
+                        </label>
+                        <input
+                          required
+                          minLength={2}
+                          maxLength={120}
+                          value={ownerName}
+                          onChange={(e) => setOwnerName(e.target.value)}
+                          placeholder={t('Contoh: Budi Santoso', 'e.g., Alex Morgan')}
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Jabatan / Status *', 'Role / Ownership Status *')}
+                        </label>
+                        <select
+                          value={ownerTitle}
+                          onChange={(e) => setOwnerTitle(e.target.value)}
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
+                        >
+                          {ownerTitles.map((ot) => (
+                            <option key={ot} value={ot}>
+                              {ot}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('No. HP / WhatsApp Pemilik *', 'Owner Phone / WhatsApp *')}
+                        </label>
+                        <input
+                          required
+                          type="tel"
+                          maxLength={30}
+                          value={ownerPhone}
+                          onChange={(e) => setOwnerPhone(e.target.value)}
+                          placeholder="0812-9876-5432"
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm font-mono-num outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+                          {t('Email Pemilik *', 'Owner Email *')}
+                        </label>
+                        <input
+                          required
+                          type="email"
+                          maxLength={120}
+                          value={ownerEmail}
+                          onChange={(e) => setOwnerEmail(e.target.value)}
+                          placeholder="pemilik@usahamu.id"
+                          className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Sample Data Toggle */}
+                  <label className="flex items-start gap-3 rounded-xl border border-slate-900/10 bg-slate-900/[0.03] dark:border-white/10 dark:bg-white/[0.03] px-4 py-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={loadSampleData}
+                      onChange={(e) => setLoadSampleData(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 accent-[#E85D2A]"
+                    />
+                    <span className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                      <strong className="text-slate-900 dark:text-white block">
+                        {t(
+                          'Langsung isi contoh menu, stok & transaksi 14 hari',
+                          'Pre-load sample menus, stock & 14 days of transactions'
+                        )}
+                      </strong>
+                      {t(
+                        'Memudahkan Anda langsung mencoba laporan, kasir, dan saran promo. Bisa dikosongkan kapan saja di menu Pengaturan.',
+                        'Lets you test reports, cashier, and promo ideas immediately. Can be cleared anytime in Settings.'
+                      )}
+                    </span>
                   </label>
-                  <input
-                    required
-                    minLength={3}
-                    maxLength={64}
-                    value={workspaceCode}
-                    onChange={(e) => setWorkspaceCode(e.target.value.toLowerCase().replace(/[^a-z0-9\-_]/g, ''))}
-                    placeholder="contoh: dapur-nusantara"
-                    className="w-full rounded-xl glass-input px-3.5 py-2.5 font-mono-num text-sm outline-none"
-                  />
-                </div>
+
+                  {(formError || error) && (
+                    <p className="rounded-xl border border-rose-500/35 bg-[var(--danger-soft)] px-4 py-2.5 text-sm text-rose-800 dark:border-[#FB7185]/40 dark:text-[#FECDD3]">
+                      {formError || error}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-900/10 dark:border-white/10">
+                    <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
+                      <span>{t('Sudah punya usaha terdaftar?', 'Already have a business?')}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthTab('login');
+                          setFormError('');
+                        }}
+                        className="font-bold text-slate-900 dark:text-[#EEF3FA] underline underline-offset-4 hover:text-[#D97706] dark:hover:text-[#F4A261] cursor-pointer"
+                      >
+                        {t('Masuk Simulasi', 'Sign In')}
+                      </button>
+                    </div>
+                    <SpringButton
+                      type="submit"
+                      disabled={submitting}
+                      className="inline-flex items-center gap-2 rounded-xl btn-coral px-6 py-3 text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
+                    >
+                      {submitting
+                        ? t('Mendaftarkan…', 'Registering…')
+                        : t('Daftar & Masuk sebagai Pemilik', 'Register & Enter as Owner')}
+                      <ArrowRight className="h-4 w-4" />
+                    </SpringButton>
+                  </div>
+                </motion.form>
               )}
-            </div>
-
-            {isOwner && (
-              <div>
-                <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
-                  Kode ruang usaha unik (untuk dibagikan ke tim Anda)
-                </label>
-                <input
-                  required
-                  minLength={3}
-                  maxLength={64}
-                  value={workspaceCode}
-                  onChange={(e) => setWorkspaceCode(e.target.value.toLowerCase().replace(/[^a-z0-9\-_]/g, ''))}
-                  className="w-full rounded-xl glass-input px-3.5 py-2.5 font-mono-num text-sm outline-none"
-                />
-              </div>
-            )}
-
-            {error && (
-              <p className="rounded-xl border border-[#FB7185]/40 bg-[var(--danger-soft)] px-4 py-2.5 text-sm text-[#FECDD3]">
-                {error}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <p className="text-xs text-[var(--ink-muted)]">
-                Satu akun Google hanya dapat memiliki satu peran permanen.
-              </p>
-              <SpringButton
-                type="submit"
-                disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-xl btn-coral px-6 py-3 text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
-              >
-                {submitting ? 'Menyimpan…' : `Daftar sebagai ${ROLES[selectedRole].shortLabel}`}
-                <ArrowRight className="h-4 w-4" />
-              </SpringButton>
-            </div>
-          </form>
+            </AnimatePresence>
           </SpotlightCard>
         </MaskReveal>
       </div>

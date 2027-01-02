@@ -165,6 +165,7 @@ export interface UserProfile {
   photoURL?: string;
   role: RoleId;
   workspaceId: string;
+  isDemoMode?: boolean;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -175,6 +176,18 @@ export interface Workspace {
   ownerUid: string;
   largeTextDefault: boolean;
   demoSeeded: boolean;
+  autoRestockBudget?: number;
+  businessType?: string;
+  establishedYear?: string;
+  businessPhone?: string;
+  businessEmail?: string;
+  businessCity?: string;
+  businessAddress?: string;
+  nibOrLegal?: string;
+  ownerName?: string;
+  ownerTitle?: string;
+  ownerPhone?: string;
+  ownerEmail?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -189,6 +202,15 @@ export interface WorkspaceMember {
 export type StockUnit = 'kg' | 'liter' | 'kemasan' | 'pcs';
 export type RecipeUnit = 'g' | 'ml' | 'pcs';
 
+export interface SupplierQuote {
+  supplierName: string;
+  unitPrice: number;
+  shippingCost: number;
+  leadTimeDays: number;
+  note?: string;
+  totalCost: number;
+}
+
 export interface Ingredient {
   id: string;
   name: string;
@@ -200,6 +222,8 @@ export interface Ingredient {
   minStock: number;
   dailyUsage: number;
   costPerUnit: number;
+  expiryDate?: string;
+  supplierQuotes?: Array<Omit<SupplierQuote, 'totalCost'>>;
   updatedAt?: unknown;
 }
 
@@ -229,7 +253,15 @@ export interface PurchaseSuggestion {
   supplierName?: string;
   suggestedQty: number;
   unit: string;
+  unitPrice?: number;
+  shippingCost?: number;
+  leadTimeDays?: number;
   estimatedCost: number;
+  autoBudgetCap?: number;
+  withinBudget?: boolean;
+  quotes?: SupplierQuote[];
+  aiRationale?: string;
+  source?: 'manual' | 'ai_restock';
   reason: string;
   note?: string;
   status: SuggestionStatus;
@@ -334,6 +366,8 @@ export interface Transaction {
   totalCogs: number;
   cashierName: string;
   cashierUid: string;
+  syncStatus?: 'synced' | 'pending';
+  orderSource?: 'manual' | 'voice' | 'natural_ai' | 'natural_local';
   items: TransactionItemSnapshot[];
 }
 
@@ -402,3 +436,14 @@ export interface WorkspaceData {
   activities: ActivityLog[];
   graphicAssets: GraphicAsset[];
 }
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export type ToastFn = (
+  message: string,
+  tone?: 'success' | 'error' | 'info',
+  actions?: ToastAction[]
+) => void;

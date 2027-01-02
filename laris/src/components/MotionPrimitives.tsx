@@ -60,7 +60,7 @@ export function AtmosphericBackdrop() {
   const { scrollY } = useScroll();
   const smoothScroll = useSpring(scrollY, { stiffness: 120, damping: 28, mass: 0.5 });
 
-  // Multi-layer deep scroll parallax across the entire landing page
+  // Multi-layer deep scroll parallax depth across the entire landing page
   const orb1Y = useTransform(smoothScroll, [0, 3600], [0, -180]);
   const orb2Y = useTransform(smoothScroll, [0, 3600], [0, 220]);
   const orb3Y = useTransform(smoothScroll, [0, 3600], [0, -240]);
@@ -69,15 +69,15 @@ export function AtmosphericBackdrop() {
     <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none no-print" aria-hidden="true">
       <motion.div
         style={{ y: orb1Y }}
-        className="ambient-orb absolute -top-24 -left-20 h-[460px] w-[460px] rounded-full bg-[#4F5F76]/38 blur-[105px] will-change-transform"
+        className="ambient-orb absolute -top-24 -left-20 h-[460px] w-[460px] rounded-full bg-slate-300/45 dark:bg-[#4F5F76]/38 blur-[105px] will-change-transform"
       />
       <motion.div
         style={{ y: orb2Y }}
-        className="ambient-orb-delayed absolute top-1/3 -right-24 h-[420px] w-[420px] rounded-full bg-[#9AA6C0]/24 blur-[105px] will-change-transform"
+        className="ambient-orb-delayed absolute top-1/3 -right-24 h-[420px] w-[420px] rounded-full bg-sky-200/40 dark:bg-[#9AA6C0]/24 blur-[105px] will-change-transform"
       />
       <motion.div
         style={{ y: orb3Y }}
-        className="ambient-orb absolute -bottom-28 left-1/3 h-[440px] w-[440px] rounded-full bg-[#EEF3FA]/14 blur-[115px] will-change-transform"
+        className="ambient-orb absolute -bottom-28 left-1/3 h-[440px] w-[440px] rounded-full bg-indigo-100/50 dark:bg-[#EEF3FA]/14 blur-[115px] will-change-transform"
       />
     </div>
   );
@@ -111,12 +111,19 @@ export function MaskReveal({
     right: { x: -20, y: 0 },
   };
 
-  const initial = {
-    clipPath: hiddenClip[direction],
-    opacity: 0.15,
-    x: hiddenOffset[direction].x,
-    y: hiddenOffset[direction].y,
-  };
+  const initial =
+    trigger === 'mount'
+      ? {
+          clipPath: hiddenClip[direction],
+          opacity: 0.2,
+          x: hiddenOffset[direction].x,
+          y: hiddenOffset[direction].y,
+        }
+      : {
+          opacity: 0.88,
+          x: 0,
+          y: Math.min(8, Math.abs(hiddenOffset[direction].y)),
+        };
   const visible = {
     clipPath: 'inset(0% 0% 0% 0%)',
     opacity: 1,
@@ -141,9 +148,9 @@ export function MaskReveal({
     <motion.div
       initial={initial}
       whileInView={visible}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration, delay, ease: MASK_EASE }}
-      className={`will-change-[clip-path,transform,opacity] ${className}`}
+      viewport={{ once: true, amount: 0.02 }}
+      transition={{ duration: Math.min(duration, 0.2), delay: 0, ease: MASK_EASE }}
+      className={`will-change-[transform,opacity] ${className}`}
     >
       {children}
     </motion.div>
@@ -154,8 +161,8 @@ export function ScrollReveal({
   children,
   className = '',
   delay = 0,
-  duration = 0.62,
-  y = 22,
+  duration = 0.18,
+  y = 10,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -166,18 +173,16 @@ export function ScrollReveal({
   return (
     <motion.div
       initial={{
-        opacity: 0,
-        y,
-        clipPath: 'inset(14% 0% 0% 0%)',
+        opacity: 0.86,
+        y: Math.min(y, 12),
       }}
       whileInView={{
         opacity: 1,
         y: 0,
-        clipPath: 'inset(0% 0% 0% 0%)',
       }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration, delay, ease: MASK_EASE }}
-      className={`will-change-[clip-path,transform,opacity] ${className}`}
+      viewport={{ once: true, amount: 0.02 }}
+      transition={{ duration: Math.min(duration, 0.2), delay: Math.min(delay, 0), ease: MASK_EASE }}
+      className={`will-change-[transform,opacity] ${className}`}
     >
       {children}
     </motion.div>
@@ -539,7 +544,7 @@ export function SegmentedTabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={`inline-flex items-center gap-1 rounded-2xl border border-white/16 bg-[#0B0D16]/48 p-1 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_2px_8px_rgba(0,0,0,0.38)] ${
+      className={`inline-flex items-center gap-1 rounded-2xl border border-slate-900/12 dark:border-white/16 bg-slate-900/[0.06] dark:bg-[#0B0D16]/48 p-1 backdrop-blur-2xl shadow-[inset_0_1px_2px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_2px_8px_rgba(0,0,0,0.38)] ${
         fullWidth ? 'w-full' : ''
       }`}
     >
@@ -552,20 +557,24 @@ export function SegmentedTabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.value)}
-            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 min-h-[44px] lg:min-h-0 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               fullWidth ? 'flex-1' : ''
-            } ${active ? 'text-[#141622]' : 'text-[var(--ink-secondary)] hover:text-white'}`}
+            } ${
+              active
+                ? 'text-white dark:text-[#141622]'
+                : 'text-slate-700 hover:text-slate-900 dark:text-[var(--ink-secondary)] dark:hover:text-white'
+            }`}
           >
             {active && (
               <motion.span
                 layoutId={layoutId}
                 transition={SPRING_SNAPPY}
-                className="absolute inset-0 -z-10 rounded-xl border border-white/70 bg-gradient-to-b from-white/95 via-[#E4EBF6]/90 to-[#C4CFE3]/85 shadow-[0_6px_18px_rgba(238,243,250,0.28),inset_0_1px_0_rgba(255,255,255,1),inset_0_-2px_5px_rgba(79,95,118,0.24)]"
+                className="absolute inset-0 -z-10 rounded-xl border border-slate-900/90 dark:border-white/70 bg-gradient-to-b from-slate-800 to-slate-900 dark:from-white/95 dark:via-[#E4EBF6]/90 dark:to-[#C4CFE3]/85 shadow-[0_4px_12px_rgba(15,23,42,0.2)] dark:shadow-[0_6px_18px_rgba(238,243,250,0.28),inset_0_1px_0_rgba(255,255,255,1),inset_0_-2px_5px_rgba(79,95,118,0.24)]"
               />
             )}
             <span>{opt.label}</span>
             {typeof opt.count === 'number' && opt.count > 0 && (
-              <span className={`font-mono-num text-[11px] ${active ? 'text-[#141622]/75' : 'text-[var(--ink-muted)]'}`}>
+              <span className={`font-mono-num text-[11px] ${active ? 'text-white/80 dark:text-[#141622]/75' : 'text-[var(--ink-muted)]'}`}>
                 {opt.count}
               </span>
             )}
@@ -615,7 +624,7 @@ export function SpringModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#05060A]/78 backdrop-blur-sm"
+            className="absolute inset-0 bg-slate-900/45 dark:bg-[#05060A]/78 backdrop-blur-sm"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.92, y: 26 }}
@@ -624,9 +633,9 @@ export function SpringModal({
             transition={SPRING_BOUNCY}
             className={`relative z-10 w-full ${maxWidth} max-h-[90vh] overflow-hidden rounded-3xl surface flex flex-col`}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-white/14 bg-white/[0.03] px-6 py-4">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-900/10 dark:border-white/14 bg-slate-900/[0.02] dark:bg-white/[0.03] px-6 py-4">
               <div className="min-w-0">
-                <h2 className="text-lg font-bold text-white truncate">{title}</h2>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white truncate">{title}</h2>
                 {subtitle && (
                   <p className="mt-0.5 text-sm text-[var(--ink-secondary)] truncate">{subtitle}</p>
                 )}
@@ -636,7 +645,7 @@ export function SpringModal({
                 onClick={onClose}
                 whileTap={{ scale: 0.9 }}
                 aria-label="Tutup dialog"
-                className="btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--ink-secondary)] hover:text-white cursor-pointer"
+                className="btn-glass flex h-11 w-11 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-xl text-[var(--ink-secondary)] hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </motion.button>
@@ -657,11 +666,11 @@ export function StatusText({
   label: string;
 }) {
   const styles = {
-    success: 'text-[#34D399]',
-    warn: 'text-[#FBBF24]',
-    danger: 'text-[#FB7185]',
-    neutral: 'text-[#BAC4D8]',
-    accent: 'text-[#CBD5E7]',
+    success: 'text-emerald-700 dark:text-[#34D399]',
+    warn: 'text-amber-700 dark:text-[#FBBF24]',
+    danger: 'text-rose-700 dark:text-[#FB7185]',
+    neutral: 'text-slate-600 dark:text-[#BAC4D8]',
+    accent: 'text-slate-700 dark:text-[#CBD5E7]',
   };
   return <span className={`font-semibold text-xs whitespace-nowrap ${styles[tone]}`}>{label}</span>;
 }

@@ -21,6 +21,7 @@ export const MENU_IMAGES = {
 };
 
 export function buildSeedIngredients(): Ingredient[] {
+  const today = toDateStr();
   return [
     {
       id: 'kopi',
@@ -33,6 +34,12 @@ export function buildSeedIngredients(): Ingredient[] {
       minStock: 2.5,
       dailyUsage: 0.9,
       costPerUnit: 185000,
+      expiryDate: addDays(today, 60),
+      supplierQuotes: [
+        { supplierName: 'Roastery Mandiri Bandung', unitPrice: 185000, shippingCost: 18000, leadTimeDays: 1, note: 'Langganan roast fresh' },
+        { supplierName: 'Kopi Nusantara Grosir', unitPrice: 179000, shippingCost: 26000, leadTimeDays: 2, note: 'Diskon grosir >= 5 kg' },
+        { supplierName: 'Biji Kopi Express', unitPrice: 192000, shippingCost: 10000, leadTimeDays: 1, note: 'Same-day delivery' },
+      ],
     },
     {
       id: 'susu',
@@ -45,6 +52,12 @@ export function buildSeedIngredients(): Ingredient[] {
       minStock: 5,
       dailyUsage: 2.8,
       costPerUnit: 24000,
+      expiryDate: addDays(today, 2),
+      supplierQuotes: [
+        { supplierName: 'PT Susu Segar Nusantara', unitPrice: 24000, shippingCost: 15000, leadTimeDays: 1, note: 'Kirim dingin subuh' },
+        { supplierName: 'DairyMart Grosir', unitPrice: 22500, shippingCost: 24000, leadTimeDays: 1, note: 'Hemat per liter >= 10 L' },
+        { supplierName: 'Agen Susu Pagi', unitPrice: 25200, shippingCost: 8000, leadTimeDays: 1, note: 'Ongkir lokal paling murah' },
+      ],
     },
     {
       id: 'gula-aren',
@@ -57,6 +70,12 @@ export function buildSeedIngredients(): Ingredient[] {
       minStock: 3.0,
       dailyUsage: 0.9,
       costPerUnit: 28000,
+      expiryDate: addDays(today, 45),
+      supplierQuotes: [
+        { supplierName: 'Koperasi Aren Priangan', unitPrice: 28000, shippingCost: 16000, leadTimeDays: 2, note: 'Kualitas organik bersertifikat' },
+        { supplierName: 'Tani Manis Sentosa', unitPrice: 26500, shippingCost: 20000, leadTimeDays: 2, note: 'Total termurah untuk >= 6 pack' },
+        { supplierName: 'Pemanis Express', unitPrice: 29500, shippingCost: 9000, leadTimeDays: 1, note: 'Siap kirim hari ini' },
+      ],
     },
     {
       id: 'cokelat',
@@ -69,6 +88,7 @@ export function buildSeedIngredients(): Ingredient[] {
       minStock: 1.2,
       dailyUsage: 0.25,
       costPerUnit: 165000,
+      expiryDate: addDays(today, 90),
     },
     {
       id: 'roti',
@@ -81,6 +101,7 @@ export function buildSeedIngredients(): Ingredient[] {
       minStock: 16,
       dailyUsage: 9,
       costPerUnit: 3500,
+      expiryDate: addDays(today, 3),
     },
     {
       id: 'mentega',
@@ -93,6 +114,7 @@ export function buildSeedIngredients(): Ingredient[] {
       minStock: 1.2,
       dailyUsage: 0.35,
       costPerUnit: 42000,
+      expiryDate: addDays(today, 14),
     },
   ];
 }
@@ -175,22 +197,48 @@ export function buildSeedSuggestions(): PurchaseSuggestion[] {
       id: 'sug-susu-01',
       ingredientId: 'susu',
       ingredientName: 'Susu Fresh Milk Pasteurisasi',
-      supplierName: 'PT Susu Segar Nusantara',
+      supplierName: 'DairyMart Grosir',
       suggestedQty: 12,
       unit: 'liter',
-      estimatedCost: 288000,
+      unitPrice: 22500,
+      shippingCost: 24000,
+      leadTimeDays: 1,
+      estimatedCost: 294000,
+      autoBudgetCap: 750000,
+      withinBudget: true,
+      source: 'ai_restock',
+      quotes: [
+        { supplierName: 'DairyMart Grosir', unitPrice: 22500, shippingCost: 24000, leadTimeDays: 1, totalCost: 294000, note: 'Hemat per liter >= 10 L' },
+        { supplierName: 'PT Susu Segar Nusantara', unitPrice: 24000, shippingCost: 15000, leadTimeDays: 1, totalCost: 303000, note: 'Kirim dingin subuh' },
+        { supplierName: 'Agen Susu Pagi', unitPrice: 25200, shippingCost: 8000, leadTimeDays: 1, totalCost: 310400, note: 'Ongkir lokal paling murah' },
+      ],
+      aiRationale:
+        'DairyMart Grosir memberikan total biaya termurah setelah ongkir (hemat Rp16.400 dibanding Agen Susu Pagi) dengan pengiriman 1 hari.',
       reason: 'Stok 3,5 liter berada di bawah batas aman 5 liter (estimasi habis 1,2 hari).',
-      note: 'Prioritas pengiriman pagi sebelum jam buka.',
+      note: 'Prioritas pengiriman pagi sebelum jam buka. Menunggu approval owner.',
       status: 'Menunggu',
     },
     {
       id: 'sug-gula-01',
       ingredientId: 'gula-aren',
       ingredientName: 'Gula Aren Organik (500 g)',
-      supplierName: 'Koperasi Aren Priangan',
+      supplierName: 'Tani Manis Sentosa',
       suggestedQty: 8,
       unit: 'kemasan',
-      estimatedCost: 224000,
+      unitPrice: 26500,
+      shippingCost: 20000,
+      leadTimeDays: 2,
+      estimatedCost: 232000,
+      autoBudgetCap: 750000,
+      withinBudget: true,
+      source: 'ai_restock',
+      quotes: [
+        { supplierName: 'Tani Manis Sentosa', unitPrice: 26500, shippingCost: 20000, leadTimeDays: 2, totalCost: 232000, note: 'Total termurah untuk >= 6 pack' },
+        { supplierName: 'Koperasi Aren Priangan', unitPrice: 28000, shippingCost: 16000, leadTimeDays: 2, totalCost: 240000, note: 'Kualitas organik bersertifikat' },
+        { supplierName: 'Pemanis Express', unitPrice: 29500, shippingCost: 9000, leadTimeDays: 1, totalCost: 245000, note: 'Siap kirim hari ini' },
+      ],
+      aiRationale:
+        'Tani Manis Sentosa menghemat Rp13.000 dibanding Pemanis Express dan masih jauh di bawah batas budget otomatis owner.',
       reason: 'Sisa 2 kemasan dari batas aman 3 kemasan; permintaan Kopi Susu Aren meningkat.',
       note: 'Bisa digabung dengan promo pembelian >= 6 kemasan.',
       status: 'Menunggu',
