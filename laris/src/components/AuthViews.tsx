@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { Suspense, useRef, useState } from 'react';
 import { motion, useMotionValue, useScroll, useSpring, useTransform, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
@@ -23,6 +23,9 @@ import {
   SpringButton,
   TiltButton,
 } from './MotionPrimitives';
+import { VoicePosSandbox } from './VoicePosSandbox';
+
+const CafeDiorama3D = React.lazy(() => import('./CafeDiorama3D'));
 
 const HERO_PANORAMA = '/src/assets/images/hero_fnb_panorama_1798073929849.jpg';
 const BOTTOM_SCENE = '/src/assets/images/scene_bottom_fnb_1798073931050.jpg';
@@ -249,6 +252,8 @@ function ShowcaseCarouselCard({
 
 const LANDING_NAV = [
   { id: 'cerita', label: 'Tentang' },
+  { id: 'diorama', label: 'Kedai 3D' },
+  { id: 'sandbox', label: 'Sandbox' },
   { id: 'modul', label: 'Modul Utama' },
   { id: 'ekosistem', label: 'Ekosistem' },
 ];
@@ -450,6 +455,28 @@ export function LandingView({
           </MaskReveal>
         </div>
       </section>
+
+      {/* Interactive 3D Isometric Cafe Diorama (Three.js, lazy-loaded) */}
+      <Suspense
+        fallback={
+          <section
+            id="diorama"
+            className="px-5 py-20 sm:px-8 sm:py-24"
+            style={{ background: 'linear-gradient(180deg, #141622 0%, #0E101A 55%, #141622 100%)' }}
+          >
+            <div className="mx-auto max-w-6xl">
+              <div className="flex h-[380px] sm:h-[460px] items-center justify-center rounded-[28px] border border-white/15 bg-white/[0.03] text-xs font-semibold text-[#9AA6C0]">
+                Memuat kedai 3D interaktif…
+              </div>
+            </div>
+          </section>
+        }
+      >
+        <CafeDiorama3D onSignIn={onGoogleSignIn} />
+      </Suspense>
+
+      {/* Interactive Zero-Login Sandbox: Voice POS & Offline-First */}
+      <VoicePosSandbox onSignIn={onGoogleSignIn} />
 
       {/* Scene 3: Signature 3D Floating Breakout Card Carousel with Parallax & Tilt */}
       <section

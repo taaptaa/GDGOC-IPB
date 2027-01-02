@@ -39,6 +39,8 @@ import {
   SpringModal,
   TiltButton,
 } from './MotionPrimitives';
+import { speakIndonesian, VoicePosBar } from './VoicePosBar';
+import type { NaturalPosParseResult } from '../lib/posNaturalParser';
 
 const CATEGORIES: Array<'Semua' | MenuCategory> = ['Semua', 'Kopi', 'Non-kopi', 'Makanan', 'Paket'];
 
@@ -149,6 +151,54 @@ export function PosPage({
     );
   };
 
+  const handleApplyNaturalOrder = (result: NaturalPosParseResult) => {
+    if (result.actions.length > 0) {
+      setCart((prev) => {
+        const next = [...prev];
+        for (const action of result.actions) {
+          const menu = menuById.get(action.menuId);
+          if (!menu) continue;
+          const idx = next.findIndex((i) => i.menuId === menu.id);
+          if (action.op === 'add') {
+            const maxServ = computeMaxServings(menu, ingredients);
+            if (maxServ <= 0) {
+              onToast(`Stok bahan untuk ${menu.name} tidak cukup.`, 'error');
+              continue;
+            }
+            if (idx >= 0) {
+              next[idx] = { ...next[idx], qty: next[idx].qty + action.qty };
+            } else {
+              next.push({
+                menuId: menu.id,
+                name: menu.name,
+                price: menu.price,
+                image: menu.image,
+                qty: action.qty,
+                note: '',
+              });
+            }
+          } else if (action.op === 'remove' && idx >= 0) {
+            const left = next[idx].qty - action.qty;
+            if (left <= 0) next.splice(idx, 1);
+            else next[idx] = { ...next[idx], qty: left };
+          } else if (action.op === 'clear_item' && idx >= 0) {
+            next.splice(idx, 1);
+          }
+        }
+        return next;
+      });
+    }
+    if (result.orderType) setOrderType(result.orderType);
+    if (result.paymentMethod) setPayMethod(result.paymentMethod);
+    if (result.cashReceived) setCashReceivedInput(String(result.cashReceived));
+
+    if (result.actions.length > 0 || result.paymentMethod || result.cashReceived) {
+      onToast(result.summary, 'info');
+    } else {
+      onToast('Tidak ada item menu yang cocok dari ucapan tersebut.', 'error');
+    }
+  };
+
   const openPaymentModal = () => {
     if (cart.length === 0 || !stockCheck.ok) return;
     setPayMethod('Tunai');
@@ -247,6 +297,24 @@ export function PosPage({
           />
         </div>
 
+        <div className="mt-4">
+          <VoicePosBar
+            menus={menus}
+            onApplyParsed={handleApplyNaturalOrder}
+            onSpeakTotal={() => {
+              if (total <= 0) {
+                speakIndonesian('Keranjang kasir masih kosong.');
+                return;
+              }
+              const msg =
+                payMethod === 'Tunai' && cashReceived > 0 && cashReceived < total
+                  ? `Total ${total} rupiah, uang diterima kurang ${total - cashReceived} rupiah.`
+                  : `Total belanja ${total} rupiah.${payMethod === 'Tunai' && changeAmount > 0 ? ` Kembalian ${changeAmount} rupiah.` : ''}`;
+              speakIndonesian(msg);
+            }}
+          />
+        </div>
+
         {filteredMenus.length === 0 ? (
           <div className="mt-6 surface p-10 text-center">
             <ShoppingBag className="mx-auto h-8 w-8 text-[var(--ink-muted)]" />
@@ -301,7 +369,7 @@ export function PosPage({
                       </h3>
                     </div>
                     <p className="mt-2 font-mono-num text-sm font-bold text-[var(--ink)]">
-                      <AnimatedNumber value={menu.price} formatter={formatRp} duration={600} />
+                      <AnimatedNumber value={menu.price} formatter={formatRp} duration={400} startFromZero={false} />
                     </p>
                   </div>
                 </TiltButton>

@@ -3,6 +3,8 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
+import posParseHandler from './api/ai/pos-parse.ts';
+import receiptOcrHandler from './api/ai/receipt-ocr.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,7 +12,15 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '6mb' }));
+
+app.post('/api/ai/pos-parse', (req, res) => {
+  void posParseHandler(req, res);
+});
+
+app.post('/api/ai/receipt-ocr', (req, res) => {
+  void receiptOcrHandler(req, res);
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'laris-app' });
