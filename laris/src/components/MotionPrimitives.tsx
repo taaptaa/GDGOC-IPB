@@ -68,16 +68,28 @@ export function AtmosphericBackdrop() {
   return (
     <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none no-print" aria-hidden="true">
       <motion.div
-        style={{ y: orb1Y }}
-        className="ambient-orb absolute -top-24 -left-20 h-[460px] w-[460px] rounded-full bg-slate-300/45 dark:bg-[#4F5F76]/38 blur-[105px] will-change-transform"
+        style={{
+          y: orb1Y,
+          background:
+            'radial-gradient(circle, rgba(148, 163, 184, 0.28) 0%, rgba(79, 95, 118, 0.14) 38%, transparent 70%)',
+        }}
+        className="absolute -top-32 -left-32 h-[640px] w-[640px] rounded-full will-change-transform"
       />
       <motion.div
-        style={{ y: orb2Y }}
-        className="ambient-orb-delayed absolute top-1/3 -right-24 h-[420px] w-[420px] rounded-full bg-sky-200/40 dark:bg-[#9AA6C0]/24 blur-[105px] will-change-transform"
+        style={{
+          y: orb2Y,
+          background:
+            'radial-gradient(circle, rgba(154, 166, 192, 0.2) 0%, rgba(56, 189, 248, 0.08) 40%, transparent 70%)',
+        }}
+        className="absolute top-1/4 -right-32 h-[600px] w-[600px] rounded-full will-change-transform"
       />
       <motion.div
-        style={{ y: orb3Y }}
-        className="ambient-orb absolute -bottom-28 left-1/3 h-[440px] w-[440px] rounded-full bg-indigo-100/50 dark:bg-[#EEF3FA]/14 blur-[115px] will-change-transform"
+        style={{
+          y: orb3Y,
+          background:
+            'radial-gradient(circle, rgba(238, 243, 250, 0.14) 0%, rgba(129, 140, 248, 0.06) 40%, transparent 70%)',
+        }}
+        className="absolute -bottom-36 left-1/4 h-[620px] w-[620px] rounded-full will-change-transform"
       />
     </div>
   );

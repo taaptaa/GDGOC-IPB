@@ -80,7 +80,6 @@ import {
 } from './lib/offlineQueue';
 import { LandingView, LarisLogo, RoleRegistrationView } from './components/AuthViews';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { clearAllRoleChatHistories } from './lib/assistantEngine';
 import { AnimatedNumber, AtmosphericBackdrop, MASK_EASE, SPRING_SNAPPY } from './components/MotionPrimitives';
 
 const ReceiptModal = React.lazy(() =>
@@ -498,7 +497,7 @@ function LarisApp() {
     setAuthError('');
     try {
       const created = await registerNewBusiness(payload);
-      clearAllRoleChatHistories();
+      void import('./lib/assistantEngine').then((m) => m.clearAllRoleChatHistories());
       setChatResetTick((n) => n + 1);
       setProfile(created);
       setShowRoleForm(false);
@@ -546,7 +545,7 @@ function LarisApp() {
       setReceiptTx(null);
       setMutasiPrefillId(null);
       setPurchasePrefill(null);
-      clearAllRoleChatHistories();
+      void import('./lib/assistantEngine').then((m) => m.clearAllRoleChatHistories());
       setChatResetTick((n) => n + 1);
       showToast(
         t(

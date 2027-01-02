@@ -27,7 +27,68 @@ import {
   SpringButton,
   TiltButton,
 } from './MotionPrimitives';
-import { LandingSandbox } from './LandingSandbox';
+const LandingSandbox = React.lazy(() =>
+  import('./LandingSandbox').then((m) => ({ default: m.LandingSandbox }))
+);
+
+function LazySandboxSection({ onEnterDemo }: { onEnterDemo: (role?: RoleId) => void }) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [shouldLoad, setShouldLoad] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.hash === '#sandbox';
+  });
+
+  useEffect(() => {
+    if (shouldLoad) return;
+    const onHash = () => {
+      if (window.location.hash === '#sandbox') setShouldLoad(true);
+    };
+    window.addEventListener('hashchange', onHash);
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      return () => window.removeEventListener('hashchange', onHash);
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldLoad(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '260px 0px' }
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.removeEventListener('hashchange', onHash);
+    };
+  }, [shouldLoad]);
+
+  const fallbackUI = (
+    <section
+      id="sandbox"
+      className="px-5 py-20 sm:px-8 sm:py-24 bg-gradient-to-b from-[#E8EEF7] to-[#F3F6FB] dark:from-[#141622] dark:to-[#191B28]"
+    >
+      <div className="mx-auto max-w-6xl">
+        <div className="flex h-[320px] items-center justify-center rounded-3xl border border-slate-900/10 bg-white/40 dark:border-white/12 dark:bg-white/[0.03] text-xs font-semibold text-slate-600 dark:text-[#9AA6C0]">
+          Memuat sandbox interaktif…
+        </div>
+      </div>
+    </section>
+  );
+
+  return (
+    <div ref={hostRef}>
+      {shouldLoad ? (
+        <Suspense fallback={fallbackUI}>
+          <LandingSandbox onEnterDemo={onEnterDemo} />
+        </Suspense>
+      ) : (
+        fallbackUI
+      )}
+    </div>
+  );
+}
 
 const CafeDiorama3D = React.lazy(() => import('./CafeDiorama3D'));
 
@@ -103,8 +164,8 @@ function LazyDioramaSection({ onSignIn }: { onSignIn: () => void }) {
   );
 }
 
-const HERO_PANORAMA = '/src/assets/images/hero_fnb_panorama_1798073929849.jpg';
-const BOTTOM_SCENE = '/src/assets/images/scene_bottom_fnb_1798073931050.jpg';
+const HERO_PANORAMA = '/images/hero_fnb_panorama.webp';
+const BOTTOM_SCENE = '/images/scene_bottom_fnb.webp';
 
 interface ShowcaseCardDef {
   id: string;
@@ -126,7 +187,7 @@ const SHOWCASE_CARDS: ShowcaseCardDef[] = [
     titleEn: 'Fast Cashier',
     roleId: 'Kasir',
     roleEn: 'Cashier',
-    image: '/src/assets/images/card_pos_stylized_1798073931678.jpg',
+    image: '/images/card_pos.webp',
     descId:
       'Catat pesanan makan di tempat atau bawa pulang. Stok bahan otomatis terpotong dari resep, pilihan uang pas tersedia, dan struk siap dicetak.',
     descEn:
@@ -139,7 +200,7 @@ const SHOWCASE_CARDS: ShowcaseCardDef[] = [
     titleEn: 'Stock & SAK EMKM',
     roleId: 'Stok & Pembelian',
     roleEn: 'Inventory',
-    image: '/src/assets/images/card_inventory_stylized_1798073931605.jpg',
+    image: '/images/card_inventory.webp',
     descId:
       'Pantau sisa bahan baku, perkiraan hari habis, saran beli PO, hingga faktur tunai atau kredit yang otomatis membuat jurnal SAK EMKM.',
     descEn:
@@ -152,7 +213,7 @@ const SHOWCASE_CARDS: ShowcaseCardDef[] = [
     titleEn: 'Promo Poster Studio',
     roleId: 'Pemasaran',
     roleEn: 'Marketing',
-    image: '/src/assets/images/card_studio_stylized_1798073932525.jpg',
+    image: '/images/card_studio.webp',
     descId:
       'Ubah promo dan kartu menu menjadi poster siap pakai: atur lapisan gambar, ubah teks langsung, ganti warna, salin caption, lalu unduh.',
     descEn:
@@ -165,7 +226,7 @@ const SHOWCASE_CARDS: ShowcaseCardDef[] = [
     titleEn: 'Reports & Profit',
     roleId: 'Pemilik Usaha',
     roleEn: 'Business Owner',
-    image: '/src/assets/images/card_analytics_stylized_1798073931212.jpg',
+    image: '/images/card_analytics.webp',
     descId:
       'Pantau omzet, HPP, laba kotor, menu terlaris, dan menu kurang laris dibanding periode sebelumnya dengan grafik jelas siap unduh CSV.',
     descEn:
@@ -312,6 +373,8 @@ function ShowcaseCarouselCard({
           <img
             src={card.image}
             alt={title}
+            width={208}
+            height={208}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
@@ -556,6 +619,8 @@ export function LandingView({
           <img
             src={HERO_PANORAMA}
             alt="Panorama pusat kuliner UMKM F&B Laris"
+            width={1280}
+            height={720}
             fetchPriority="high"
             decoding="async"
             referrerPolicy="no-referrer"
@@ -570,19 +635,15 @@ export function LandingView({
           style={{ y: titleY, opacity: titleOpacity, scale: titleScale }}
           className="relative z-10 mt-[15vh] sm:mt-[17vh] flex max-w-4xl flex-col items-center px-6 text-center will-change-transform"
         >
-          <MaskReveal trigger="mount" duration={0.8} delay={0.05}>
-            <h1 className="font-display text-6xl font-extrabold tracking-[0.06em] text-slate-900 drop-shadow-[0_4px_24px_rgba(255,255,255,0.85)] dark:text-white dark:drop-shadow-[0_12px_36px_rgba(0,0,0,0.65)] sm:text-8xl">
-              LARIS
-            </h1>
-          </MaskReveal>
-          <MaskReveal trigger="mount" duration={0.75} delay={0.18}>
-            <p className="mt-3 max-w-xl text-balance text-lg font-medium text-slate-800 drop-shadow-[0_2px_12px_rgba(255,255,255,0.9)] dark:text-[#E2E8F4] dark:drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)] sm:text-2xl">
-              {t(
-                'Aplikasi Pengelola Usaha Kuliner & F&B Terpadu',
-                'All-in-One Operations App for Food & Beverage Businesses'
-              )}
-            </p>
-          </MaskReveal>
+          <h1 className="font-display text-6xl font-extrabold tracking-[0.06em] text-slate-900 drop-shadow-[0_4px_24px_rgba(255,255,255,0.85)] dark:text-white dark:drop-shadow-[0_12px_36px_rgba(0,0,0,0.65)] sm:text-8xl">
+            LARIS
+          </h1>
+          <p className="mt-3 max-w-xl text-balance text-lg font-medium text-slate-800 drop-shadow-[0_2px_12px_rgba(255,255,255,0.9)] dark:text-[#E2E8F4] dark:drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)] sm:text-2xl">
+            {t(
+              'Aplikasi Pengelola Usaha Kuliner & F&B Terpadu',
+              'All-in-One Operations App for Food & Beverage Businesses'
+            )}
+          </p>
           <MaskReveal trigger="mount" duration={0.7} delay={0.3}>
             <div className="mt-7 flex flex-col items-center gap-3">
               <div className="flex flex-wrap items-center justify-center gap-3">
@@ -667,8 +728,8 @@ export function LandingView({
       {/* Scene 2.2: Interactive 3D Isometric Cafe Diorama (deferred until scrolled near #diorama) */}
       <LazyDioramaSection onSignIn={() => onEnterDemo('owner')} />
 
-      {/* Scene 2.5: Interactive Zero-Login Sandbox Preview */}
-      <LandingSandbox onEnterDemo={onEnterDemo} />
+      {/* Scene 2.5: Interactive Zero-Login Sandbox Preview (deferred until scrolled near #sandbox) */}
+      <LazySandboxSection onEnterDemo={onEnterDemo} />
 
       {/* Scene 3: Signature 3D Floating Breakout Card Carousel with Parallax & Tilt */}
       <section
@@ -754,6 +815,8 @@ export function LandingView({
           <img
             src={BOTTOM_SCENE}
             alt="Ekosistem usaha kuliner modern Laris"
+            width={1280}
+            height={720}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
